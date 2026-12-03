@@ -35,7 +35,7 @@ import { loadConfig, complete, streamChat, PROVIDERS, MODEL_OPTIONS } from "mode
 // blob under "aiConfig"); pass a ConfigStorage + ConfigKeys to use your
 // app's own key name.
 const cfg = loadConfig();
-// cfg.providers: [{ provider: "gemini", model: "gemini-2.0-flash", apiKeys: ["AIza-..."] }, ...]
+// cfg.providers: [{ provider: "gemini", model: "gemini-2.5-flash", apiKeys: ["AIza-..."] }, ...]
 // cfg.ollamaUrl: "http://localhost:11434"
 
 // One-shot, full text back — tries cfg.providers in order, and each

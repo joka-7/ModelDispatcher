@@ -57,7 +57,7 @@ describe("loadConfig", () => {
   it("falls back to the provider's default model when the stored model is missing", () => {
     const raw = { providers: [{ provider: "gemini", apiKeys: ["k"] }], ollamaUrl: "" };
     const cfg = loadConfig(memoryStorage({ aiConfig: JSON.stringify(raw) }));
-    expect(cfg.providers[0]?.model).toBe("gemini-2.0-flash");
+    expect(cfg.providers[0]?.model).toBe("gemini-2.5-flash");
   });
 });
 
