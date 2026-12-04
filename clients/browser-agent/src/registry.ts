@@ -11,7 +11,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     id: "gemini",
     name: "Google Gemini",
     free: false,
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-2.5-flash",
     placeholder: "AIza...",
     infoUrl: "https://aistudio.google.com/app/apikey",
     infoText: "Get a free key from Google AI Studio",
@@ -67,7 +67,7 @@ export function isKnownProvider(id: string): id is ProviderId {
  * is always included (first) even if it's ever edited out of this list.
  */
 export const MODEL_OPTIONS: Record<ProviderId, readonly string[]> = {
-  gemini: ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"],
+  gemini: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
   groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-120b"],
   ollama: ["llama3.2", "llama3.1", "mistral", "qwen2.5"],
   anthropic: ["claude-haiku-4-5-20251001", "claude-sonnet-4-5", "claude-opus-4-8"],
