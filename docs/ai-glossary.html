@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Explained</title>
 <style>
   :root {
@@ -274,7 +279,7 @@
   }
 
   .sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-  .sim-field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .sim-field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1 1 15rem; min-width: 0; }
   .sim-field label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
   .sim-field select {
     padding: 0.55rem 0.7rem;
@@ -284,8 +289,8 @@
     color: var(--text);
     font: inherit;
     font-size: 0.86rem;
-    min-width: 15rem;
-    max-width: 100%;
+    width: 100%;
+    min-width: 0;
   }
 
   .sim-pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
@@ -337,7 +342,8 @@
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
-
+</head>
+<body>
 <div class="page">
   <header class="top">
     <div class="brand">
@@ -898,3 +904,5 @@ try {
 }
 render(initial);
 </script>
+</body>
+</html>
