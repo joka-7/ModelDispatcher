@@ -13,11 +13,13 @@ const LIST_TIMEOUT_MS = 10_000;
 
 /** Listed next to chat models, but not usable (or not stable) for text chat. */
 const NOT_CHAT =
-  /audio|babbage|codex|computer-use|customtools|dall-e|davinci|deep-research|embed|exp\b|guard|image|instruct|live|moderation|orpheus|preview|realtime|robotics|search|sora|transcribe|tts|whisper/;
+  /audio|babbage|codex|computer-use|customtools|dall-e|davinci|deep-research|embed|exp\b|guard|image|live|moderation|orpheus|preview|realtime|robotics|search|sora|transcribe|tts|turbo-instruct|whisper/;
 
 /** Never switch someone to one of these on their behalf: it is their bill. */
-const PREMIUM = /^(opus|pro|ultra|max)$/;
+const PREMIUM = /^(fable|opus|pro|ultra|max)$/;
 const CHEAP = /^(lite|nano|mini|instant|flash|haiku|small)$/;
+/** Mid-priced tiers. A tier named nowhere here may cost anything, so it ranks last. */
+const STANDARD = /^(sonnet|turbo|versatile)$/;
 
 interface ListedModel {
   readonly id: string;
@@ -84,7 +86,7 @@ interface ParsedModel {
 function parseModel(id: string): ParsedModel {
   const version: number[] = [];
   const words = new Set<string>();
-  const spaced = id.toLowerCase().replace(/:latest$/, "").replace(/^([a-z]{2,})(\d)/, "$1-$2");
+  const spaced = id.toLowerCase().replace(/:latest$|-\d{4}-\d{2}-\d{2}$/, "").replace(/^([a-z]{2,})(\d)/, "$1-$2");
   for (const token of spaced.split(/[-/:_]/)) {
     if (/^\d+(\.\d+)*o?$/.test(token)) {
       // Six digits and up is a release date, three is a build number ("-001").
@@ -106,30 +108,37 @@ function compareVersions(a: readonly number[], b: readonly number[]): number {
 
 const hasWord = (model: ParsedModel, pattern: RegExp): boolean => [...model.words].some((w) => pattern.test(w));
 
+const familiarity = (model: ParsedModel): number => (hasWord(model, CHEAP) ? 2 : hasWord(model, STANDARD) ? 1 : 0);
+
 function distance(a: ParsedModel, b: ParsedModel): number {
   const shared = [...a.words].filter((w) => b.words.has(w)).length;
   return a.words.size + b.words.size - 2 * shared;
 }
 
 /**
- * The closest stand-in for `wanted`: same line and size ("flash", "mini",
- * "haiku") first, then the newest version of it. Never moves to a premium
- * tier the user didn't choose. `undefined` when nothing suitable is offered.
+ * Stand-ins for `wanted`, closest first: same line and size ("flash", "mini",
+ * "haiku"), then the newest version of it. Never includes a premium tier the
+ * user didn't choose. Empty when nothing suitable is offered.
  */
-export function pickReplacement(wanted: string, available: readonly string[]): string | undefined {
+export function rankReplacements(wanted: string, available: readonly string[]): readonly string[] {
   const target = parseModel(wanted);
-  const [best] = available
+  return available
     .filter((id) => id !== wanted)
     .map((id) => ({ id, model: parseModel(id) }))
     .filter(({ model }) => hasWord(target, PREMIUM) || !hasWord(model, PREMIUM))
     .sort(
       (a, b) =>
         distance(target, a.model) - distance(target, b.model) ||
-        Number(hasWord(b.model, CHEAP)) - Number(hasWord(a.model, CHEAP)) ||
+        familiarity(b.model) - familiarity(a.model) ||
         compareVersions(b.model.version, a.model.version) ||
         a.id.length - b.id.length,
-    );
-  return best?.id;
+    )
+    .map(({ id }) => id);
+}
+
+/** The closest stand-in for `wanted`, or `undefined` when nothing suitable is offered. */
+export function pickReplacement(wanted: string, available: readonly string[]): string | undefined {
+  return rankReplacements(wanted, available)[0];
 }
 
 /**
@@ -139,7 +148,7 @@ export function pickReplacement(wanted: string, available: readonly string[]): s
  */
 export async function listModels(cfg: ProviderCallConfig, signal?: AbortSignal): Promise<readonly string[]> {
   const ids = await listIds(cfg, signal);
-  const chat = cfg.provider === "ollama" ? ids : ids.filter((id) => !NOT_CHAT.test(id));
+  const chat = ids.filter((id) => !(cfg.provider === "ollama" ? /embed/ : NOT_CHAT).test(id));
   return [...new Set(chat)].sort(
     (a, b) => compareVersions(parseModel(b).version, parseModel(a).version) || a.localeCompare(b),
   );

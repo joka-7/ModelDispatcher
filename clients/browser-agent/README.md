@@ -69,7 +69,8 @@ Vendors retire models every few months. Nothing here depends on the bundled
   key is entered, and falls back to `MODEL_OPTIONS` when it can't.
 - **A request to a retired model recovers by itself.** `complete`,
   `streamComplete`, `streamChat` and `runWithTools` look up the current list,
-  retry once on the closest successor (same line and size, newest version),
+  retry on the closest successor (same line and size, newest version; up to
+  three, as a listed model can still be refused),
   and report it:
 
 ```ts

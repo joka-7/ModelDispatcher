@@ -14,11 +14,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const originalFetch = globalThis.fetch;
 let offered: string[];
+let dead: string[];
 let answers: Response[];
 let requests: string[];
 
 beforeEach(() => {
   offered = ["gemini-3-flash"];
+  dead = [RETIRED];
   answers = [];
   requests = [];
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -27,7 +29,7 @@ beforeEach(() => {
     if (url.includes("/models?")) {
       return json({ models: offered.map((id) => ({ name: `models/${id}`, supportedGenerationMethods: ["generateContent"] })) });
     }
-    if (url.includes(RETIRED)) return json({ error: { message: "model is no longer available" } }, 404);
+    if (dead.some((id) => url.includes(`${id}:`))) return json({ error: { message: "model is no longer available" } }, 404);
     return answers.shift()!;
   }) as typeof fetch;
 });
@@ -63,6 +65,26 @@ describe("a retired model", () => {
 
     expect(out).toMatchObject({ text: "done", model: "gemini-3-flash" });
     expect(requests.filter((path) => path === "models")).toHaveLength(1);
+  });
+
+  it("moves on when the closest model is listed but not available either", async () => {
+    offered = ["gemini-3-flash", "gemini-2.5-flash"];
+    dead.push("gemini-3-flash");
+    answers = [json(reply([{ text: "hi" }]))];
+    const onModelReplaced = vi.fn();
+
+    await expect(complete(cfg, "hello", { onModelReplaced })).resolves.toBe("hi");
+
+    expect(onModelReplaced).toHaveBeenCalledExactlyOnceWith({ provider: "gemini", from: RETIRED, to: "gemini-2.5-flash" });
+  });
+
+  it("stops after three stand-ins", async () => {
+    offered = ["gemini-6-flash", "gemini-5-flash", "gemini-4-flash", "gemini-3-flash"];
+    dead.push(...offered);
+
+    await expect(complete(cfg, "hello")).rejects.toThrow("model is no longer available");
+
+    expect(requests).toHaveLength(5);
   });
 
   it("keeps the original error when there is no stand-in", async () => {

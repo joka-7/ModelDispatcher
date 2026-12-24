@@ -4,8 +4,12 @@
  */
 
 import { ModelUnavailableError } from "./http.js";
-import { listModels, pickReplacement } from "./models.js";
+import { listModels, rankReplacements } from "./models.js";
 import type { ProviderCallConfig, RequestOptions } from "./types.js";
+
+/** Providers list some models that a given key still can't call, so the closest
+ * stand-in may be refused too. Few enough that a failure stays quick. */
+const MAX_STAND_INS = 3;
 
 export interface RecoveredCall<T> {
   readonly value: T;
@@ -14,7 +18,7 @@ export interface RecoveredCall<T> {
 }
 
 /**
- * Run one attempt; if its model was retired, run it once more on the closest
+ * Run one attempt; if its model was retired, run it again on the closest
  * model the key can use. Any other failure, or no stand-in, rethrows the
  * original error so the normal key/provider fallback takes over.
  */
@@ -30,11 +34,16 @@ export async function callWithModelRecovery<T>(
     const available = await listModels(candidate, options.signal).catch(() => {
       throw err;
     });
-    const to = pickReplacement(candidate.model, available);
-    if (!to) throw err;
-    const replacement = { ...candidate, model: to };
-    const value = await call(replacement);
-    options.onModelReplaced?.({ provider: candidate.provider, from: candidate.model, to });
-    return { value, candidate: replacement };
+    for (const to of rankReplacements(candidate.model, available).slice(0, MAX_STAND_INS)) {
+      const replacement = { ...candidate, model: to };
+      try {
+        const value = await call(replacement);
+        options.onModelReplaced?.({ provider: candidate.provider, from: candidate.model, to });
+        return { value, candidate: replacement };
+      } catch (refusal) {
+        if (!(refusal instanceof ModelUnavailableError)) throw refusal;
+      }
+    }
+    throw err;
   }
 }
