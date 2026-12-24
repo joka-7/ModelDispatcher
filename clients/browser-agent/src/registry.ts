@@ -61,9 +61,9 @@ export function isKnownProvider(id: string): id is ProviderId {
 
 /**
  * A curated, hand-maintained shortlist of current models per vendor, for
- * rendering a model `<select>` instead of a free-text field. Necessarily
- * goes stale as vendors ship new models — update this list by hand when
- * that happens; it isn't fetched from anywhere. `PROVIDERS[id].defaultModel`
+ * rendering a model `<select>` before there is a key to ask with. Goes stale
+ * as vendors ship new models; `listModels()` returns what a key can use today,
+ * and a request to a retired model switches to its closest successor. `PROVIDERS[id].defaultModel`
  * is always included (first) even if it's ever edited out of this list.
  */
 export const MODEL_OPTIONS: Record<ProviderId, readonly string[]> = {

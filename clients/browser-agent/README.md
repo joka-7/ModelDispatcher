@@ -59,6 +59,33 @@ shortlist of current models per vendor — together enough to render a
 provider `<select>` and a model `<select>`, the same shape every app's
 `APIKeySettings`/`Settings` screen already builds by hand.
 
+### Models that get retired
+
+Vendors retire models every few months. Nothing here depends on the bundled
+`MODEL_OPTIONS` staying current:
+
+- **`listModels(call, signal?)`** asks the provider, with the user's own key,
+  which chat models that key can use now. `<ModelPicker>` uses it as soon as a
+  key is entered, and falls back to `MODEL_OPTIONS` when it can't.
+- **A request to a retired model recovers by itself.** `complete`,
+  `streamComplete`, `streamChat` and `runWithTools` look up the current list,
+  retry once on the closest successor (same line and size, newest version),
+  and report it:
+
+```ts
+await streamChat(cfg, messages, {
+  onChunk: render,
+  onModelReplaced: (r) => {
+    saveConfig(applyModelReplacement(loadConfig(), r)); // go straight there next time
+    notify(`${r.from} was retired, now using ${r.to}`);
+  },
+});
+```
+
+It never switches to a premium tier (`opus`, `pro`) the user hadn't chosen; if
+nothing suitable is offered, the original error stands and the next configured
+provider is tried.
+
 ### Fallback errors
 
 ```ts

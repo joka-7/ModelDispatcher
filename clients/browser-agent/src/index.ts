@@ -25,7 +25,7 @@ export {
   saveConfig,
 } from "./config.js";
 export type { ConfigKeys, ConfigStorage } from "./config.js";
-export { DEFAULT_TIMEOUT_MS, describeHttpError, validateOllamaUrl } from "./http.js";
+export { DEFAULT_TIMEOUT_MS, describeHttpError, ModelUnavailableError, validateOllamaUrl } from "./http.js";
 export { EXTERNAL_CHAT_PROVIDERS, openExternalChat } from "./externalChat.js";
 export type { OpenExternalChatDeps, OpenExternalChatResult } from "./externalChat.js";
 export {
@@ -37,6 +37,7 @@ export { DEFAULT_DISPATCHER_FEATURES, resolveDispatcherFeatures } from "./featur
 export type { DispatcherFeatureFlags } from "./features.js";
 export { buildMessages } from "./messages.js";
 export type { BuildMessagesOptions } from "./messages.js";
+export { applyModelReplacement, canListModels, listModels, pickReplacement } from "./models.js";
 export { isKnownProvider, modelOptionsFor, MODEL_OPTIONS, PROVIDERS } from "./registry.js";
 export { DEFAULT_MAX_STEPS, runWithTools } from "./tools.js";
 export type { RunWithToolsOptions, Tool, ToolRunResult, ToolRunStopReason } from "./tools.js";
@@ -46,6 +47,8 @@ export type {
   ChatRole,
   ExternalChatProviderId,
   ExternalChatProviderInfo,
+  ModelReplacement,
+  ProviderCallConfig,
   ProviderCredential,
   ProviderId,
   ProviderInfo,

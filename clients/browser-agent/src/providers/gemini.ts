@@ -5,7 +5,7 @@
  */
 
 import { systemTurnOf } from "../toolMessages.js";
-import { consumeLines, describeHttpError, fetchWithRetry } from "../http.js";
+import { consumeLines, fetchWithRetry, providerError } from "../http.js";
 import type {
   ChatMessage,
   ProviderCallConfig,
@@ -62,7 +62,7 @@ export async function completeGemini(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   const data = await res.json();
   return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
@@ -83,7 +83,7 @@ export async function streamGemini(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
 
   let full = "";
   await consumeLines(res, (line) => {
@@ -195,7 +195,7 @@ export async function completeWithToolsGemini(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   const data = await res.json();
   const candidate = data.candidates?.[0];
   if (!candidate) throw new Error(`Gemini returned no answer (${data.promptFeedback?.blockReason ?? "no candidates"})`);

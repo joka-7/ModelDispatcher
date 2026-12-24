@@ -119,8 +119,19 @@ export interface ToolTurn {
   readonly toolCalls: readonly ToolCall[];
 }
 
+/** A retired model and the one that took its place. */
+export interface ModelReplacement {
+  readonly provider: ProviderId;
+  readonly from: string;
+  readonly to: string;
+}
+
 /** Options shared by both complete() and streamComplete()/streamChat(). */
 export interface RequestOptions {
+  /** The saved model was retired and another one answered instead. Persist it
+   * (`saveConfig(applyModelReplacement(cfg, replacement))`) so the next
+   * request goes straight there, and tell the user. */
+  readonly onModelReplaced?: (replacement: ModelReplacement) => void;
   /** System prompt / instruction, applied via each provider's native mechanism. */
   systemInstruction?: string;
   /** Request the provider's structured-JSON response mode where it has one

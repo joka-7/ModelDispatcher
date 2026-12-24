@@ -91,10 +91,34 @@ export async function consumeLines(res: Response, onLine: (line: string) => void
   }
 }
 
+/** The provider answered, but the requested model is retired, renamed, or not
+ * offered to this key. */
+export class ModelUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ModelUnavailableError";
+  }
+}
+
+const UNAVAILABLE_CODES = new Set(["model_not_found", "model_decommissioned"]);
+
+interface ErrorBody {
+  readonly error?: { readonly message?: string; readonly code?: unknown };
+}
+
+const readErrorBody = async (res: Response): Promise<ErrorBody> => ((await res.json().catch(() => ({}))) ?? {}) as ErrorBody;
+
 /** Extract a provider's error message from a JSON error body, falling back
  * to the raw HTTP status when the body isn't shaped as expected. */
 export async function describeHttpError(res: Response): Promise<string> {
-  const body: unknown = await res.json().catch(() => ({}));
-  const message = (body as { error?: { message?: string } })?.error?.message;
-  return message ?? `HTTP ${res.status}`;
+  return (await readErrorBody(res)).error?.message ?? `HTTP ${res.status}`;
+}
+
+/** The error to throw for a non-OK provider response. A 404 on a chat endpoint
+ * always means the model; Groq reports a retired one as a 400 with a code. */
+export async function providerError(res: Response): Promise<Error> {
+  const { error } = await readErrorBody(res);
+  const message = error?.message ?? `HTTP ${res.status}`;
+  const gone = res.status === 404 || (typeof error?.code === "string" && UNAVAILABLE_CODES.has(error.code));
+  return gone ? new ModelUnavailableError(message) : new Error(message);
 }

@@ -19,6 +19,7 @@ import {
   NoProviderConfiguredError,
   type FailedAttempt,
 } from "./agent.js";
+import { callWithModelRecovery } from "./recovery.js";
 import { completeWithToolsAnthropic } from "./providers/anthropic.js";
 import { completeWithToolsGemini } from "./providers/gemini.js";
 import { completeWithToolsOllama } from "./providers/ollama.js";
@@ -102,7 +103,10 @@ async function dispatchTurn(
   const attempts: FailedAttempt[] = [];
   for (const candidate of candidates) {
     try {
-      return { turn: await completeTurn(candidate, messages, tools, options), candidate };
+      const { value: turn, candidate: used } = await callWithModelRecovery(candidate, options, (c) =>
+        completeTurn(c, messages, tools, options),
+      );
+      return { turn, candidate: used };
     } catch (err) {
       if (options.signal?.aborted) throw err;
       attempts.push({ provider: candidate.provider, error: messageOf(err) });
@@ -166,7 +170,7 @@ export async function runWithTools(
   messages: readonly ToolChatMessage[],
   options: RunWithToolsOptions,
 ): Promise<ToolRunResult> {
-  const candidates = candidatesOf(cfg);
+  let candidates = candidatesOf(cfg);
   if (candidates.length === 0) throw new NoProviderConfiguredError();
   const { tools, maxSteps = DEFAULT_MAX_STEPS, onToolResult, systemInstruction, ...rest } = options;
   const system = systemOf(messages, systemInstruction);
@@ -179,6 +183,9 @@ export async function runWithTools(
   let last: DispatchedTurn | undefined;
   for (let step = 0; step < maxSteps; step++) {
     last = await dispatchTurn(candidates, sendable(history), specs, requestOptions);
+    // Keep a retired model's stand-in for the remaining turns instead of looking it up each time.
+    const { candidate: used } = last;
+    candidates = candidates.map((c) => (c.provider === used.provider && c.apiKey === used.apiKey ? used : c));
     const calls = numberCalls(last.turn.toolCalls, history);
     if (calls.length === 0) {
       if (last.turn.text) history.push({ role: "assistant", content: last.turn.text });
