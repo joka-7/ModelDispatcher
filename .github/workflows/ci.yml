@@ -151,11 +151,22 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: clients/react-ui/package-lock.json
+          cache-dependency-path: |
+            clients/browser-agent/package-lock.json
+            clients/react-ui/package-lock.json
+
+      - name: Build the browser agent
+        working-directory: clients/browser-agent
+        run: |
+          npm ci
+          npm run build
 
       - name: Install dependencies
+        # Against the workspace browser-agent, not the published one, so a
+        # change spanning both packages is checked together before release.
+        # Named explicitly: a plain install keeps the version in package-lock.json.
         working-directory: clients/react-ui
-        run: npm ci
+        run: npm install --install-links ../browser-agent
 
       - name: Type-check
         working-directory: clients/react-ui
