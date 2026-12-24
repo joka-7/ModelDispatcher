@@ -20,7 +20,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     id: "groq",
     name: "Groq",
     free: true,
-    defaultModel: "llama-3.1-8b-instant",
+    defaultModel: "openai/gpt-oss-20b",
     placeholder: "gsk_...",
     infoUrl: "https://console.groq.com/keys",
     infoText: "Get a free key from Groq Console",
@@ -68,7 +68,7 @@ export function isKnownProvider(id: string): id is ProviderId {
  */
 export const MODEL_OPTIONS: Record<ProviderId, readonly string[]> = {
   gemini: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-  groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-120b"],
+  groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
   ollama: ["llama3.2", "llama3.1", "mistral", "qwen2.5"],
   anthropic: ["claude-haiku-4-5-20251001", "claude-sonnet-4-5", "claude-opus-4-8"],
   openai: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
