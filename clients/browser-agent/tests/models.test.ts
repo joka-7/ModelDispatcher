@@ -56,6 +56,15 @@ describe("pickReplacement", () => {
     expect(pickReplacement(wanted, available)).toBeUndefined();
   });
 
+  it.each([
+    ["the known-good model when the whole line is gone", ["openai/gpt-oss-20b"], "openai/gpt-oss-20b"],
+    ["some model when none is known", [], "qwen/qwen3.8-27b"],
+  ])("falls back to %s", (_case, preferred, expected) => {
+    const offered = ["allam-2-7b", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+
+    expect(pickReplacement("llama-3.1-8b-instant", offered, preferred)).toBe(expected);
+  });
+
   it("stays in a premium tier the user chose", () => {
     expect(pickReplacement("claude-opus-4-8", ["claude-haiku-6", "claude-opus-5"])).toBe("claude-opus-5");
   });
@@ -77,7 +86,7 @@ describe("listModels", () => {
       ["gemini-3-flash", "gemini-2.5-flash"],
     ],
     ["openai", { data: [{ id: "gpt-4o-mini" }, { id: "gpt-5-mini" }, { id: "gpt-4o-realtime" }, { id: "whisper-1" }] }, ["gpt-5-mini", "gpt-4o-mini"]],
-    ["groq", { data: [{ id: "llama-3.3-70b-versatile" }, { id: "whisper-large-v3" }, { id: "old-1", active: false }] }, ["llama-3.3-70b-versatile"]],
+    ["groq", { data: [{ id: "llama-3.3-70b-versatile" }, { id: "whisper-large-v3" }, { id: "old-1", active: false }, { id: "allam-2-7b", context_window: 4096 }] }, ["llama-3.3-70b-versatile"]],
     ["anthropic", { data: [{ id: "claude-haiku-4-5-20251001" }, { id: "claude-sonnet-5" }] }, ["claude-sonnet-5", "claude-haiku-4-5-20251001"]],
     ["ollama", { models: [{ name: "llama3.2:latest" }, { name: "nomic-embed-text:latest" }] }, ["llama3.2:latest"]],
     ["groq", { data: GROQ.slice(3, 5).map((id) => ({ id })) }, ["meta-llama/llama-4-scout-17b-16e-instruct", "moonshotai/kimi-k2-instruct-0905"]],

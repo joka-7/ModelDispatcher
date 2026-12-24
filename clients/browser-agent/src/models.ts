@@ -15,6 +15,9 @@ const LIST_TIMEOUT_MS = 10_000;
 const NOT_CHAT =
   /audio|babbage|codex|computer-use|customtools|dall-e|davinci|deep-research|embed|exp\b|guard|image|live|moderation|orpheus|preview|realtime|robotics|search|sora|transcribe|tts|turbo-instruct|whisper/;
 
+/** Groq hosts a few models too small to hold a conversation and its context. */
+const MIN_CONTEXT_TOKENS = 8192;
+
 /** Never switch someone to one of these on their behalf: it is their bill. */
 const PREMIUM = /^(fable|opus|pro|ultra|max)$/;
 const CHEAP = /^(lite|nano|mini|instant|flash|haiku|small)$/;
@@ -65,8 +68,8 @@ async function listIds(cfg: ProviderCallConfig, signal?: AbortSignal): Promise<s
     case "groq": {
       const base = cfg.provider === "openai" ? "https://api.openai.com/v1" : "https://api.groq.com/openai/v1";
       const body = await getJson(`${base}/models`, { Authorization: `Bearer ${cfg.apiKey}` }, signal);
-      const ids = rowsOf<ListedModel & { active?: boolean }>(body, "data")
-        .filter((m) => m.active !== false)
+      const ids = rowsOf<ListedModel & { active?: boolean; context_window?: number }>(body, "data")
+        .filter((m) => m.active !== false && (m.context_window ?? MIN_CONTEXT_TOKENS) >= MIN_CONTEXT_TOKENS)
         .map((m) => m.id);
       return cfg.provider === "openai" ? ids.filter((id) => id.startsWith("gpt-")) : ids;
     }
@@ -86,7 +89,7 @@ interface ParsedModel {
 function parseModel(id: string): ParsedModel {
   const version: number[] = [];
   const words = new Set<string>();
-  const spaced = id.toLowerCase().replace(/:latest$|-\d{4}-\d{2}-\d{2}$/, "").replace(/^([a-z]{2,})(\d)/, "$1-$2");
+  const spaced = id.toLowerCase().replace(/:latest$|-\d{4}-\d{2}-\d{2}$/, "").replace(/(^|[-/])([a-z]{2,})(?=\d)/g, "$1$2-");
   for (const token of spaced.split(/[-/:_]/)) {
     if (/^\d+(\.\d+)*o?$/.test(token)) {
       // Six digits and up is a release date, three is a build number ("-001").
@@ -108,27 +111,39 @@ function compareVersions(a: readonly number[], b: readonly number[]): number {
 
 const hasWord = (model: ParsedModel, pattern: RegExp): boolean => [...model.words].some((w) => pattern.test(w));
 
+/** Infinity - Infinity is NaN, which would break the sort. */
+const byNumber = (a: number, b: number): number => (a === b ? 0 : a - b);
+
 const familiarity = (model: ParsedModel): number => (hasWord(model, CHEAP) ? 2 : hasWord(model, STANDARD) ? 1 : 0);
 
+/** Infinity when the two have nothing in common: a short name isn't a likeness. */
 function distance(a: ParsedModel, b: ParsedModel): number {
   const shared = [...a.words].filter((w) => b.words.has(w)).length;
-  return a.words.size + b.words.size - 2 * shared;
+  return shared === 0 ? Infinity : a.words.size + b.words.size - 2 * shared;
 }
 
 /**
  * Stand-ins for `wanted`, closest first: same line and size ("flash", "mini",
  * "haiku"), then the newest version of it. Never includes a premium tier the
- * user didn't choose. Empty when nothing suitable is offered.
+ * user didn't choose. When the whole line is gone, `preferred` (known-good
+ * models, best first) comes before the rest. Empty when nothing is suitable.
  */
-export function rankReplacements(wanted: string, available: readonly string[]): readonly string[] {
+export function rankReplacements(
+  wanted: string,
+  available: readonly string[],
+  preferred: readonly string[] = [],
+): readonly string[] {
   const target = parseModel(wanted);
+  const preference = (id: string): number => (preferred.includes(id) ? preferred.indexOf(id) : preferred.length);
   return available
     .filter((id) => id !== wanted)
     .map((id) => ({ id, model: parseModel(id) }))
+    .map((entry) => ({ ...entry, distance: distance(target, entry.model) }))
     .filter(({ model }) => hasWord(target, PREMIUM) || !hasWord(model, PREMIUM))
     .sort(
       (a, b) =>
-        distance(target, a.model) - distance(target, b.model) ||
+        byNumber(a.distance, b.distance) ||
+        (a.distance === Infinity ? preference(a.id) - preference(b.id) : 0) ||
         familiarity(b.model) - familiarity(a.model) ||
         compareVersions(b.model.version, a.model.version) ||
         a.id.length - b.id.length,
@@ -137,8 +152,12 @@ export function rankReplacements(wanted: string, available: readonly string[]): 
 }
 
 /** The closest stand-in for `wanted`, or `undefined` when nothing suitable is offered. */
-export function pickReplacement(wanted: string, available: readonly string[]): string | undefined {
-  return rankReplacements(wanted, available)[0];
+export function pickReplacement(
+  wanted: string,
+  available: readonly string[],
+  preferred?: readonly string[],
+): string | undefined {
+  return rankReplacements(wanted, available, preferred)[0];
 }
 
 /**

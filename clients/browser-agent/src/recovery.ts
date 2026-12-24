@@ -5,6 +5,7 @@
 
 import { ModelUnavailableError } from "./http.js";
 import { listModels, rankReplacements } from "./models.js";
+import { MODEL_OPTIONS } from "./registry.js";
 import type { ProviderCallConfig, RequestOptions } from "./types.js";
 
 /** Providers list some models that a given key still can't call, so the closest
@@ -34,7 +35,8 @@ export async function callWithModelRecovery<T>(
     const available = await listModels(candidate, options.signal).catch(() => {
       throw err;
     });
-    for (const to of rankReplacements(candidate.model, available).slice(0, MAX_STAND_INS)) {
+    const standIns = rankReplacements(candidate.model, available, MODEL_OPTIONS[candidate.provider]);
+    for (const to of standIns.slice(0, MAX_STAND_INS)) {
       const replacement = { ...candidate, model: to };
       try {
         const value = await call(replacement);
