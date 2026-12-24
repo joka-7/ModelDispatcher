@@ -15,6 +15,7 @@
  */
 
 import { buildMessages, type BuildMessagesOptions } from "./messages.js";
+import { callWithModelRecovery } from "./recovery.js";
 import { completeAnthropic, streamAnthropic } from "./providers/anthropic.js";
 import { completeGemini, streamGemini } from "./providers/gemini.js";
 import { completeOllama, streamOllama } from "./providers/ollama.js";
@@ -121,7 +122,8 @@ export async function complete(
   const attempts: FailedAttempt[] = [];
   for (const candidate of candidates) {
     try {
-      return await completeOne(candidate, messages, options);
+      const { value } = await callWithModelRecovery(candidate, options, (c) => completeOne(c, messages, options));
+      return value;
     } catch (err) {
       attempts.push({ provider: candidate.provider, error: (err as Error).message });
     }
@@ -173,15 +175,12 @@ export async function streamComplete(
   for (const candidate of candidates) {
     let startedStreaming = false;
     try {
-      return await streamOne(
-        candidate,
-        messages,
-        (text) => {
-          startedStreaming = true;
-          onChunk(text);
-        },
-        rest,
-      );
+      const emit = (text: string): void => {
+        startedStreaming = true;
+        onChunk(text);
+      };
+      const { value } = await callWithModelRecovery(candidate, rest, (c) => streamOne(c, messages, emit, rest));
+      return value;
     } catch (err) {
       if (startedStreaming) throw err;
       attempts.push({ provider: candidate.provider, error: (err as Error).message });

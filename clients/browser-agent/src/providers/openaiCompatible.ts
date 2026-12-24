@@ -5,10 +5,11 @@
  * OpenAIProvider — same idea, browser side).
  */
 
-import { consumeLines, describeHttpError, fetchWithRetry } from "../http.js";
+import { consumeLines, fetchWithRetry, providerError } from "../http.js";
 import type {
   ChatMessage,
   ProviderCallConfig,
+  ProviderId,
   RequestOptions,
   ToolChatMessage,
   ToolSpec,
@@ -28,10 +29,15 @@ function toApiMessages(messages: readonly ChatMessage[], systemInstruction?: str
   return [...system, ...messages.map((m) => ({ role: m.role, content: m.content }))];
 }
 
+/** OpenAI's newer models reject `max_tokens`; every one of its models takes the new name. */
+const tokenLimit = (provider: ProviderId, options: RequestOptions) => ({
+  [provider === "openai" ? "max_completion_tokens" : "max_tokens"]: options.maxTokens ?? DEFAULT_MAX_TOKENS,
+});
+
 function buildBody(cfg: ProviderCallConfig, messages: readonly ChatMessage[], options: RequestOptions, stream: boolean) {
   return {
     model: cfg.model,
-    max_tokens: options.maxTokens ?? DEFAULT_MAX_TOKENS,
+    ...tokenLimit(cfg.provider, options),
     messages: toApiMessages(messages, options.systemInstruction),
     ...(options.jsonMode ? { response_format: { type: "json_object" } } : {}),
     ...(stream ? { stream: true } : {}),
@@ -54,7 +60,7 @@ async function request(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   return res;
 }
 
@@ -157,7 +163,7 @@ export async function completeWithToolsOpenAICompatible(
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
       body: JSON.stringify({
         model: cfg.model,
-        max_tokens: options.maxTokens ?? DEFAULT_MAX_TOKENS,
+        ...tokenLimit(cfg.provider, options),
         messages: toToolApiMessages(messages, options.systemInstruction),
         ...(tools.length
           ? {
@@ -171,7 +177,7 @@ export async function completeWithToolsOpenAICompatible(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   const data = await res.json();
   const choice = data.choices?.[0];
   if (!choice?.message) throw new Error(`${provider} returned no answer`);

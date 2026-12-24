@@ -6,7 +6,7 @@
  * which Ollama endpoint that implies.
  */
 
-import { consumeLines, fetchWithRetry, validateOllamaUrl } from "../http.js";
+import { consumeLines, fetchWithRetry, ModelUnavailableError, validateOllamaUrl } from "../http.js";
 import type {
   ChatMessage,
   ProviderCallConfig,
@@ -33,6 +33,12 @@ function buildBody(cfg: ProviderCallConfig, messages: readonly ChatMessage[], op
   };
 }
 
+function ollamaError(res: Response, model: string): Error {
+  return res.status === 404
+    ? new ModelUnavailableError(`Ollama has no model named ${model} installed`)
+    : new Error(`Ollama error: HTTP ${res.status}. Is Ollama running?`);
+}
+
 export async function completeOllama(
   cfg: ProviderCallConfig,
   messages: readonly ChatMessage[],
@@ -48,7 +54,7 @@ export async function completeOllama(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(`Ollama error: HTTP ${res.status}. Is Ollama running?`);
+  if (!res.ok) throw ollamaError(res, cfg.model);
   const data = await res.json();
   return data.message?.content ?? "";
 }
@@ -69,7 +75,7 @@ export async function streamOllama(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(`Ollama error: HTTP ${res.status}. Is Ollama running?`);
+  if (!res.ok) throw ollamaError(res, cfg.model);
 
   let full = "";
   await consumeLines(res, (line) => {
@@ -142,7 +148,7 @@ export async function completeWithToolsOllama(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(`Ollama error: HTTP ${res.status}. Is Ollama running?`);
+  if (!res.ok) throw ollamaError(res, cfg.model);
   const data = await res.json();
   if (!data.message) throw new Error("Ollama returned no answer");
   const calls: OllamaToolCall[] = data.message.tool_calls ?? [];

@@ -7,7 +7,7 @@
  */
 
 import { systemTurnOf } from "../toolMessages.js";
-import { consumeLines, describeHttpError, fetchWithRetry } from "../http.js";
+import { consumeLines, fetchWithRetry, providerError } from "../http.js";
 import type {
   ChatMessage,
   ProviderCallConfig,
@@ -58,7 +58,7 @@ export async function completeAnthropic(
     { method: "POST", headers: headers(cfg), body: JSON.stringify(buildBody(cfg, messages, options, false)) },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   const data = await res.json();
   return data.content?.[0]?.text ?? "";
 }
@@ -74,7 +74,7 @@ export async function streamAnthropic(
     { method: "POST", headers: headers(cfg), body: JSON.stringify(buildBody(cfg, messages, options, true)) },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
 
   let full = "";
   await consumeLines(res, (line) => {
@@ -154,7 +154,7 @@ export async function completeWithToolsAnthropic(
     },
     options.signal,
   );
-  if (!res.ok) throw new Error(await describeHttpError(res));
+  if (!res.ok) throw await providerError(res);
   const data = await res.json();
   const blocks: AnthropicBlock[] = data.content ?? [];
   if (data.stop_reason === "refusal") throw new Error("Anthropic declined to answer");

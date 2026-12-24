@@ -30,6 +30,8 @@ ModelDispatcher/
 │   │   │   ├── http.ts
 │   │   │   ├── index.ts
 │   │   │   ├── messages.ts
+│   │   │   ├── models.ts
+│   │   │   ├── recovery.ts
 │   │   │   ├── registry.ts
 │   │   │   ├── toolMessages.ts
 │   │   │   ├── tools.ts
@@ -48,6 +50,8 @@ ModelDispatcher/
 │   │   │   ├── features.test.ts
 │   │   │   ├── http.test.ts
 │   │   │   ├── messages.test.ts
+│   │   │   ├── models.test.ts
+│   │   │   ├── recovery.test.ts
 │   │   │   └── tools.test.ts
 │   │   ├── .gitignore
 │   │   ├── README.md                     # Modeldispatcher-browser-agent
