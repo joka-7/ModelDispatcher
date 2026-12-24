@@ -354,3 +354,47 @@ describe("ModelPicker — locale", () => {
     expect(container.querySelector(".md-provider-name")?.textContent).toContain("Google Gemini");
   });
 });
+
+describe("ModelPicker — live model list", () => {
+  const originalFetch = globalThis.fetch;
+  const KEY = "AIza-a-key-long-enough";
+  const gemini = (apiKeys: string[], model = "gemini-2.0-flash"): AgentConfig => ({
+    providers: [{ provider: "gemini", model, apiKeys }],
+    ollamaUrl: "",
+  });
+  const options = () => Array.from(container.querySelectorAll("#md-model-gemini option")).map((o) => o.textContent);
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(1000));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    globalThis.fetch = originalFetch;
+  });
+
+  it("offers what the key can use now, and keeps showing the saved model", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({ models: [{ name: "models/gemini-9-flash", supportedGenerationMethods: ["generateContent"] }] }),
+      ),
+    );
+
+    render({ config: gemini([KEY]), onConfigChange: vi.fn() });
+    await settle();
+
+    expect(options()).toEqual(["gemini-2.0-flash", "gemini-9-flash"]);
+  });
+
+  it.each([
+    ["the key is still being typed", ["AIza"], 0],
+    ["the provider refuses the key", [KEY], 1],
+  ])("keeps the bundled list when %s", async (_case, apiKeys, requests) => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
+    globalThis.fetch = fetchMock;
+
+    render({ config: gemini(apiKeys, "gemini-2.5-flash"), onConfigChange: vi.fn() });
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
+    expect(options()).toEqual(["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+  });
+});
