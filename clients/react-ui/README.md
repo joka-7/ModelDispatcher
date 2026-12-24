@@ -160,8 +160,9 @@ or your own store happens at the call site.
 | `glossaryUrl` | `string` | no | Where "New to AI agents?" links. Defaults to this repo's interactive, trilingual [`docs/ai-glossary.html`](../../docs/ai-glossary.html), served over GitHub Pages. |
 | `locale` | `"en" \| "fr" \| "he"` | no | Language for this component's own labels/buttons/hints. Defaults to `"en"`. `"he"` also renders the picker `dir="rtl"`. Provider names and their `infoText`/`infoUrl` (from `browser-agent`'s registry) stay in English in every locale — they're product names and provider-hosted links, not UI copy. |
 
-Each provider card lets the user pick a model from `MODEL_OPTIONS` (a
-curated shortlist per vendor, from `browser-agent`), add/remove pooled API
+Each provider card lets the user pick a model from the vendor's live list
+(`listModels()` from `browser-agent`, asked with the entered key; the bundled
+`MODEL_OPTIONS` until there is one or when it fails), add/remove pooled API
 keys (or a single URL field for Ollama, which needs none), and remove the
 whole provider. An "Add provider" row below the cards offers only the
 vendors not already configured.
