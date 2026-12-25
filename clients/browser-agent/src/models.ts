@@ -19,10 +19,10 @@ const NOT_CHAT =
 const MIN_CONTEXT_TOKENS = 8192;
 
 /** Never switch someone to one of these on their behalf: it is their bill. */
-const PREMIUM = /^(fable|opus|pro|ultra|max)$/;
-const CHEAP = /^(lite|nano|mini|instant|flash|haiku|small)$/;
+const PREMIUM = /^(astra|fable|opus|pro|ultra|max)$/;
+const CHEAP = /^(lite|nano|mini|instant|flash|haiku|luna|small)$/;
 /** Mid-priced tiers. A tier named nowhere here may cost anything, so it ranks last. */
-const STANDARD = /^(sonnet|turbo|versatile)$/;
+const STANDARD = /^(sol|sonnet|terra|turbo|versatile)$/;
 
 interface ListedModel {
   readonly id: string;

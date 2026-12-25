@@ -391,10 +391,10 @@ describe("ModelPicker — live model list", () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
     globalThis.fetch = fetchMock;
 
-    render({ config: gemini(apiKeys, "gemini-2.5-flash"), onConfigChange: vi.fn() });
+    render({ config: gemini(apiKeys, "gemini-3.5-flash-lite"), onConfigChange: vi.fn() });
     await settle();
 
     expect(fetchMock).toHaveBeenCalledTimes(requests);
-    expect(options()).toEqual(["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+    expect(options()).toEqual(["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
   });
 });

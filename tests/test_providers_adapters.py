@@ -98,6 +98,27 @@ def test_openai_message_shapes() -> None:
     assert mapped["tool_calls"][0]["function"]["name"] == "f"
 
 
+@pytest.mark.parametrize(
+    ("model", "base_url", "expected"),
+    [
+        (
+            "gpt-6-luna",
+            None,
+            {"max_completion_tokens": 4096, "reasoning_effort": "none"},
+        ),
+        ("gpt-6.2-sol", None, {"max_completion_tokens": 4096}),
+        ("any", "https://vendor.example/v1", {"max_tokens": 4096}),
+    ],
+)
+def test_openai_request_limits_match_the_endpoint(
+    model: str, base_url: str | None, expected: dict[str, object]
+) -> None:
+    provider = OpenAIProvider(model=model, base_url=base_url)
+    kwargs = provider._build_kwargs(_request())
+    limits = ("max_tokens", "max_completion_tokens", "reasoning_effort")
+    assert {k: kwargs[k] for k in limits if k in kwargs} == expected
+
+
 def test_openai_to_response_parses_tool_calls() -> None:
     provider = OpenAIProvider(model="gpt-4o-mini")
     fake = SimpleNamespace(
@@ -152,6 +173,36 @@ def test_gemini_build_contents_maps_system_and_round_trips_tool_calls() -> None:
     assert contents[2].parts[0].function_response.response == {"result": "Sunny, 24C"}
 
 
+def test_gemini_sends_a_calls_signature_back_or_the_stand_in() -> None:
+    types = pytest.importorskip("google.genai.types")
+    provider = GeminiProvider(model="gemini-3.5-flash-lite")
+    reply = types.GenerateContentResponse(
+        candidates=[
+            types.Candidate(
+                content=types.Content(
+                    parts=[
+                        types.Part(
+                            function_call=types.FunctionCall(name="f", args={}),
+                            thought_signature=b"\x00sig",
+                        )
+                    ]
+                )
+            )
+        ]
+    )
+    own = provider._to_response(reply).message.tool_calls[0]
+    foreign = ToolCall(id="c2", name="g", arguments={})
+    request = CompletionRequest(
+        messages=(Message(role=Role.ASSISTANT, tool_calls=(own, foreign)),),
+        tenant=TenantId("t"),
+    )
+    _, contents = provider._build_contents(request)
+    assert [p.thought_signature for p in contents[0].parts] == [
+        b"\x00sig",
+        b"skip_thought_signature_validator",
+    ]
+
+
 def test_gemini_build_config_moves_system_and_tools() -> None:
     pytest.importorskip("google.genai")
     provider = GeminiProvider(model="gemini-2.0-flash")
@@ -191,6 +242,7 @@ def test_gemini_to_response_parses_function_call() -> None:
                             function_call=SimpleNamespace(
                                 id=None, name="f", args={"x": 1}
                             ),
+                            thought_signature=b"sig",
                         )
                     ]
                 )
