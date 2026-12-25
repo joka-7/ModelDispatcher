@@ -17,7 +17,8 @@ import type {
   ToolTurn,
 } from "../types.js";
 
-const DEFAULT_MAX_TOKENS = 1024;
+/** Counts the thinking that current models always do before they answer. */
+const DEFAULT_MAX_TOKENS = 4096;
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 function toApiMessages(messages: readonly ChatMessage[]) {
@@ -48,6 +49,21 @@ function headers(cfg: ProviderCallConfig): HeadersInit {
   };
 }
 
+interface AnthropicBlock {
+  type?: string;
+  text?: string;
+  id?: string;
+  name?: string;
+  input?: Record<string, unknown>;
+}
+
+/** The answer itself: a reply can open with a thinking block. */
+const textOf = (blocks: readonly AnthropicBlock[]): string =>
+  blocks
+    .filter((b) => b.type === "text")
+    .map((b) => b.text ?? "")
+    .join("");
+
 export async function completeAnthropic(
   cfg: ProviderCallConfig,
   messages: readonly ChatMessage[],
@@ -60,7 +76,7 @@ export async function completeAnthropic(
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();
-  return data.content?.[0]?.text ?? "";
+  return textOf(data.content ?? []);
 }
 
 export async function streamAnthropic(
@@ -121,14 +137,6 @@ function toToolApiMessages(messages: readonly ToolChatMessage[]) {
     });
 }
 
-interface AnthropicBlock {
-  type?: string;
-  text?: string;
-  id?: string;
-  name?: string;
-  input?: Record<string, unknown>;
-}
-
 /** One non-streaming turn with tools available. */
 export async function completeWithToolsAnthropic(
   cfg: ProviderCallConfig,
@@ -164,10 +172,7 @@ export async function completeWithToolsAnthropic(
   }
   if (blocks.length === 0) throw new Error(`Anthropic returned an empty turn (${data.stop_reason ?? "no reason"})`);
   return {
-    text: blocks
-      .filter((b) => b.type === "text")
-      .map((b) => b.text ?? "")
-      .join(""),
+    text: textOf(blocks),
     toolCalls: blocks
       .filter((b) => b.type === "tool_use")
       .map((b) => ({ id: b.id ?? "", name: b.name ?? "", arguments: b.input ?? {} })),

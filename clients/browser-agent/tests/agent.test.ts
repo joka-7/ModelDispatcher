@@ -103,7 +103,7 @@ describe("complete", () => {
       // 600ms delay) is exercised by http.test.ts already — this test is
       // only about falling through to the next configured provider.
       .mockResolvedValueOnce(jsonResponse({ error: { message: "bad request" } }, 400))
-      .mockResolvedValueOnce(jsonResponse({ content: [{ text: "from anthropic" }] }));
+      .mockResolvedValueOnce(jsonResponse({ content: [{ type: "text", text: "from anthropic" }] }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const cfg: AgentConfig = {
       providers: [

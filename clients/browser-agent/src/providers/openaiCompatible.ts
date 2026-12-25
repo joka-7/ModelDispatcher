@@ -34,10 +34,16 @@ const tokenLimit = (provider: ProviderId, options: RequestOptions) => ({
   [provider === "openai" ? "max_completion_tokens" : "max_tokens"]: options.maxTokens ?? DEFAULT_MAX_TOKENS,
 });
 
+/** Chat Completions refuses tools on OpenAI's Luna line unless reasoning is off, and
+ * reasoning would also use up a small token limit before any answer is written. */
+const reasoning = ({ provider, model }: ProviderCallConfig) =>
+  provider === "openai" && model.endsWith("-luna") ? { reasoning_effort: "none" } : {};
+
 function buildBody(cfg: ProviderCallConfig, messages: readonly ChatMessage[], options: RequestOptions, stream: boolean) {
   return {
     model: cfg.model,
     ...tokenLimit(cfg.provider, options),
+    ...reasoning(cfg),
     messages: toApiMessages(messages, options.systemInstruction),
     ...(options.jsonMode ? { response_format: { type: "json_object" } } : {}),
     ...(stream ? { stream: true } : {}),
@@ -164,6 +170,7 @@ export async function completeWithToolsOpenAICompatible(
       body: JSON.stringify({
         model: cfg.model,
         ...tokenLimit(cfg.provider, options),
+        ...reasoning(cfg),
         messages: toToolApiMessages(messages, options.systemInstruction),
         ...(tools.length
           ? {
