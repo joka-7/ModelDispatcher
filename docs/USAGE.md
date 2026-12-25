@@ -69,7 +69,7 @@ A caller can supply their own key for a provider instead of riding the shared
 free tier — set it in `TenantContext.metadata` under `user_key:<family>` (the
 part of the provider's `name` before the first `:`, e.g. `"openai"` for a
 provider registered as `OpenAIProvider(...)` whose `.name` is
-`"openai:gpt-4o-mini"`):
+`"openai:gpt-6-luna"`):
 
 ```python
 tenant = TenantContext(

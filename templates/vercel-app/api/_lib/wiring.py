@@ -85,7 +85,7 @@ _SLOTS: tuple[_ProviderSlot, ...] = (
         tier=ModelTier.FREE,
         api_key_env="MD_GEMINI_API_KEY",
         model_env="MD_GEMINI_MODEL",
-        default_model="gemini-1.5-flash",
+        default_model="gemini-3.5-flash-lite",
         build=lambda model, tier, api_key: GeminiProvider(
             model=model, tier=tier, api_key=api_key
         ),
@@ -95,7 +95,7 @@ _SLOTS: tuple[_ProviderSlot, ...] = (
         tier=ModelTier.STANDARD,
         api_key_env="MD_OPENAI_API_KEY",
         model_env="MD_OPENAI_MODEL",
-        default_model="gpt-4o-mini",
+        default_model="gpt-6-luna",
         build=lambda model, tier, api_key: OpenAIProvider(
             model=model, tier=tier, api_key=api_key
         ),
