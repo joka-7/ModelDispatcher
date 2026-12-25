@@ -17,6 +17,7 @@ works unchanged; the id never needs to round-trip to Gemini itself.
 
 from __future__ import annotations
 
+import base64
 from typing import TYPE_CHECKING, Any
 
 from typing_extensions import override
@@ -41,6 +42,10 @@ if TYPE_CHECKING:
 __all__ = ["GeminiProvider"]
 
 _DEFAULT_MAX_TOKENS = 4096
+
+# Google's documented stand-in for a call that has no signature of its own, e.g.
+# one made by another vendor's model earlier in the conversation.
+_SKIP_SIGNATURE = b"skip_thought_signature_validator"
 
 
 class GeminiProvider(ModelProvider):
@@ -183,7 +188,14 @@ class GeminiProvider(ModelProvider):
                     else []
                 )
                 parts.extend(
-                    types.Part.from_function_call(name=call.name, args=call.arguments)
+                    types.Part(
+                        function_call=types.FunctionCall(
+                            name=call.name, args=call.arguments
+                        ),
+                        thought_signature=base64.b64decode(call.signature)
+                        if call.signature
+                        else _SKIP_SIGNATURE,
+                    )
                     for call in message.tool_calls
                 )
                 contents.append(types.Content(role="model", parts=parts))
@@ -210,9 +222,15 @@ class GeminiProvider(ModelProvider):
             elif part.function_call is not None:
                 call_id = part.function_call.id or f"call_{index}"
                 arguments: dict[str, JSONValue] = dict(part.function_call.args or {})
+                signature = part.thought_signature
                 tool_calls.append(
                     ToolCall(
-                        id=call_id, name=part.function_call.name, arguments=arguments
+                        id=call_id,
+                        name=part.function_call.name,
+                        arguments=arguments,
+                        signature=base64.b64encode(signature).decode()
+                        if signature
+                        else None,
                     )
                 )
 
