@@ -162,6 +162,8 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, JSONValue]
+    signature: str | None = None
+    """Opaque vendor token (base64) to send back with the call; Gemini 3 needs it."""
 
 
 @dataclass(frozen=True, slots=True)

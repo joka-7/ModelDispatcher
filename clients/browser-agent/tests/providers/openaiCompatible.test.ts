@@ -101,6 +101,18 @@ describe("completeWithToolsOpenAICompatible", () => {
     expect(turn).toEqual({ text: "190.5", toolCalls: [] });
   });
 
+  it.each([
+    ["openai", "gpt-6-luna", "none"],
+    ["openai", "gpt-6.2-sol", undefined],
+    ["groq", "openai/gpt-oss-120b", undefined],
+  ] as const)("asks %s's %s for reasoning effort %s", async (provider, model, expected) => {
+    const fetchMock = mockReply({ choices: [{ message: { content: "ok" } }] });
+
+    await completeWithToolsOpenAICompatible(provider, { ...cfg, provider, model }, history, [quote], {});
+
+    expect(sentBody(fetchMock)["reasoning_effort"]).toBe(expected);
+  });
+
   it("decodes tool calls, including empty arguments", async () => {
     mockReply({
       choices: [{ message: { content: null, tool_calls: [{ id: "x", function: { name: "get_portfolio", arguments: "" } }] } }],

@@ -89,7 +89,7 @@ class ProviderCapability(Flag):   NONE=0, TOOLS, STREAMING, VISION, JSON_MODE
 | --- | --- | --- |
 | `Usage` | `prompt_tokens`, `completion_tokens` | `total_tokens` property; `__add__` folds multi-step totals |
 | `ToolSpec` | `name`, `description`, `parameters: dict` | `parameters` is JSON Schema |
-| `ToolCall` | `id`, `name`, `arguments: dict` | decoded from a completion |
+| `ToolCall` | `id`, `name`, `arguments: dict`, `signature` | decoded from a completion; `signature` is an opaque vendor token sent back with the call (Gemini 3) |
 | `ToolResult` | `call_id`, `content`, `is_error=False` | fed back to the model |
 | `Message` | `role`, `content?`, `tool_calls=()`, `tool_result?` | carries at most one of calls/result |
 | `CompletionRequest` | `messages`, `tenant`, `tools=()`, `tier_hint?`, `max_tokens?`, `temperature?`, `metadata` | provider input |

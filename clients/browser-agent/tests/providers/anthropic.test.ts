@@ -13,7 +13,7 @@ describe("completeAnthropic", () => {
   });
 
   it("sends the direct-browser-access header and system as a top-level field", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ content: [{ text: "hi" }] })));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ content: [{ type: "text", text: "hi" }] })));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const text = await completeAnthropic(cfg, [{ role: "user", content: "hello" }], { systemInstruction: "be terse" });
@@ -26,6 +26,12 @@ describe("completeAnthropic", () => {
     const body = JSON.parse(init.body as string);
     expect(body.system).toBe("be terse");
     expect(body.messages).toEqual([{ role: "user", content: "hello" }]);
+  });
+
+  it("returns the text of a reply that opens with a thinking block", async () => {
+    mockReply({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: "42" }] });
+
+    expect(await completeAnthropic(cfg, [{ role: "user", content: "?" }])).toBe("42");
   });
 });
 

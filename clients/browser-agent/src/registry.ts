@@ -11,7 +11,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     id: "gemini",
     name: "Google Gemini",
     free: false,
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.5-flash-lite",
     placeholder: "AIza...",
     infoUrl: "https://aistudio.google.com/app/apikey",
     infoText: "Get a free key from Google AI Studio",
@@ -48,7 +48,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     id: "openai",
     name: "OpenAI",
     free: false,
-    defaultModel: "gpt-4o-mini",
+    defaultModel: "gpt-6-luna",
     placeholder: "sk-...",
     infoUrl: "https://platform.openai.com/api-keys",
     infoText: "Get a key from the OpenAI Platform",
@@ -67,11 +67,11 @@ export function isKnownProvider(id: string): id is ProviderId {
  * is always included (first) even if it's ever edited out of this list.
  */
 export const MODEL_OPTIONS: Record<ProviderId, readonly string[]> = {
-  gemini: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+  gemini: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
   groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
   ollama: ["llama3.2", "llama3.1", "mistral", "qwen2.5"],
-  anthropic: ["claude-haiku-4-5-20251001", "claude-sonnet-4-5", "claude-opus-4-8"],
-  openai: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
+  anthropic: ["claude-haiku-4-5-20251001", "claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-4-8"],
+  openai: ["gpt-6-luna"],
 };
 
 /** `MODEL_OPTIONS[provider]` with `defaultModel` guaranteed present and first. */

@@ -131,9 +131,17 @@ class OpenAIProvider(ModelProvider):
         """Translate a :class:`CompletionRequest` into ``chat.completions`` kwargs."""
         kwargs: dict[str, Any] = {
             "model": self._model,
-            "max_tokens": request.max_tokens or _DEFAULT_MAX_TOKENS,
             "messages": [self._to_openai_message(m) for m in request.messages],
         }
+        max_tokens = request.max_tokens or _DEFAULT_MAX_TOKENS
+        if self._base_url is None:
+            # OpenAI's newer models reject `max_tokens`; compatible vendors keep it.
+            kwargs["max_completion_tokens"] = max_tokens
+            if self._model.endswith("-luna"):
+                # Chat Completions refuses tools on this line unless reasoning is off.
+                kwargs["reasoning_effort"] = "none"
+        else:
+            kwargs["max_tokens"] = max_tokens
         if request.temperature is not None:
             kwargs["temperature"] = request.temperature
         if request.tools:

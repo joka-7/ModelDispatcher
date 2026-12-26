@@ -35,7 +35,7 @@ def test_a_single_configured_key_upgrades_only_that_tier(
     mocks = [p for p in providers if isinstance(p, MockProvider)]
     assert len(openai) == 1
     assert len(mocks) == 2
-    assert openai[0].name == "openai:gpt-4o-mini"
+    assert openai[0].name == "openai:gpt-6-luna"
 
 
 def test_model_env_override_is_honoured(monkeypatch: pytest.MonkeyPatch) -> None:
