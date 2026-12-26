@@ -25,7 +25,7 @@ from ..types import (
     ToolCall,
     Usage,
 )
-from .base import ModelProvider
+from .model_recovery import LIST_TIMEOUT_SECONDS, RecoveringProvider
 
 if TYPE_CHECKING:
     from ..types import JSONValue
@@ -36,7 +36,7 @@ _DEFAULT_MODEL = "claude-opus-4-8"
 _DEFAULT_MAX_TOKENS = 4096
 
 
-class AnthropicProvider(ModelProvider):
+class AnthropicProvider(RecoveringProvider):
     """Adapter for Anthropic Claude models."""
 
     def __init__(
@@ -58,8 +58,8 @@ class AnthropicProvider(ModelProvider):
         self._counter = TokenCounter()
 
     @override
-    def complete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    def _send(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         import anthropic
 
@@ -68,14 +68,25 @@ class AnthropicProvider(ModelProvider):
         return self._to_response(response)
 
     @override
-    async def acomplete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    async def _asend(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         import anthropic
 
         client = anthropic.AsyncAnthropic(api_key=api_key or self._api_key)
         response = await client.messages.create(**self._build_kwargs(request))
         return self._to_response(response)
+
+    @override
+    def _list_models(self, api_key: str | None) -> list[str]:
+        import anthropic
+
+        client = anthropic.Anthropic(
+            api_key=api_key or self._api_key,
+            timeout=LIST_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
+        return [model.id for model in client.models.list(limit=1000).data]
 
     @override
     def estimate_tokens(self, request: CompletionRequest) -> int:
@@ -213,4 +224,6 @@ class AnthropicProvider(ModelProvider):
             return ErrorClass.AUTH
         if status_code >= 500:
             return ErrorClass.TRANSIENT
+        if status_code == 404:
+            return ErrorClass.UNAVAILABLE
         return ErrorClass.INVALID

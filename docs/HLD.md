@@ -165,7 +165,7 @@ Key enumerations (all orderable where ordering matters):
 | `Role` | `system / user / assistant / tool` | mirrors chat-completion APIs |
 | `ModelTier` | `FREE(0) < CHEAP(1) < STANDARD(2) < PREMIUM(3)` | `IntEnum` → cheapest-first sort |
 | `TaskComplexity` | `TRIVIAL(0) … COMPLEX(3)` | `IntEnum` → maps monotonically to a tier floor |
-| `ErrorClass` | `RATE_LIMIT / QUOTA / AUTH / TRANSIENT / INVALID / CONTENT` | normalised across vendors |
+| `ErrorClass` | `RATE_LIMIT / QUOTA / AUTH / TRANSIENT / INVALID / UNAVAILABLE / CONTENT` | normalised across vendors |
 | `ProviderCapability` | `TOOLS / STREAMING / VISION / JSON_MODE` | `Flag` → bitwise capability filtering |
 
 ---
@@ -344,7 +344,7 @@ flowchart TD
     M -->|TRANSIENT| RT{attempt < max?}
     RT -->|yes| BK[backoff + retry same provider] --> M
     RT -->|no| FB2[[FALLBACK]]
-    M -->|RATE_LIMIT / QUOTA| FB2
+    M -->|RATE_LIMIT / QUOTA / UNAVAILABLE| FB2
     M -->|AUTH / INVALID / CONTENT| ST[[STOP: raise mapped error]]
 
     FB1 --> RESTART([chain restarts from head with next candidate])
@@ -358,6 +358,7 @@ The decision of *what a failure means* is centralised in `fallback/conditions.py
 | `TRANSIENT` | ✅ | — | — | retry same provider (bounded), then fall back |
 | `RATE_LIMIT` | — | ✅ | — | fall back to next candidate |
 | `QUOTA` | — | ✅ | — | fall back to next candidate |
+| `UNAVAILABLE` | — | ✅ | — | the adapter first tries the vendor's closest current models; then fall back, or 502 with the vendor's message when nothing is left |
 | `AUTH` | — | — | ✅ | `STOP` → `AuthenticationError` (401) |
 | `INVALID` | — | — | ✅ | `STOP` → 502 provider error |
 | `CONTENT` | — | — | ✅ | `STOP` → 502 provider error |

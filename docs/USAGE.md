@@ -63,6 +63,13 @@ result = gateway.dispatch(request, tenant)
 print(result.final_message.content)
 ```
 
+### When a vendor retires your model
+
+Nothing to do: the OpenAI, Anthropic, Gemini and OpenAI-compatible providers ask the vendor
+which models your key can use now and carry on with the closest one, never moving you to a
+premium tier you didn't choose. Each switch is logged as a warning by
+`model_dispatcher.providers.model_recovery`, so you can update the configured name.
+
 ### Bring-your-own keys, and pooling more than one
 
 A caller can supply their own key for a provider instead of riding the shared

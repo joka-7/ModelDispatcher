@@ -23,6 +23,8 @@ src/model_dispatcher/
 ├── providers/           # STRATEGY
 │   ├── base.py          #   ModelProvider (ABC)
 │   ├── registry.py      #   ProviderRegistry
+│   ├── model_ranking.py #   rank_replacements (pure, by model name)
+│   ├── model_recovery.py #  RecoveringProvider, ReplacementMemory
 │   ├── mock_provider.py #   MockProvider (tests/demo)
 │   └── {openai,anthropic,gemini,local}_provider.py
 ├── routing/
@@ -74,7 +76,7 @@ type JSONValue = None | bool | int | float | str | list[JSONValue] | dict[str, J
 class Role(StrEnum):              SYSTEM, USER, ASSISTANT, TOOL
 class ModelTier(IntEnum):         FREE=0, CHEAP=1, STANDARD=2, PREMIUM=3
 class TaskComplexity(IntEnum):    TRIVIAL=0, SIMPLE=1, MODERATE=2, COMPLEX=3
-class ErrorClass(StrEnum):        RATE_LIMIT, QUOTA, AUTH, TRANSIENT, INVALID, CONTENT
+class ErrorClass(StrEnum):        RATE_LIMIT, QUOTA, AUTH, TRANSIENT, INVALID, UNAVAILABLE, CONTENT
 class ProviderCapability(Flag):   NONE=0, TOOLS, STREAMING, VISION, JSON_MODE
 ```
 
@@ -211,6 +213,26 @@ class ModelProvider(ABC):
 - `classify_error` is the isolation seam: vendor exceptions never escape the adapter.
 - Concrete adapters (`OpenAIProvider`, `AnthropicProvider`, `GeminiProvider`) import
   their SDKs **lazily** inside method bodies.
+
+#### `RecoveringProvider` (`model_recovery.py`) — replacing a retired model
+
+The vendor adapters extend this class and implement `_send`, `_asend` and `_list_models`;
+it owns `complete`/`acomplete`:
+
+1. Call the configured model, or the stand-in remembered for this model and key.
+2. On `UNAVAILABLE` (a 404, or the codes `model_not_found` / `model_decommissioned`), list
+   the vendor's models with the same key and rank them with `rank_replacements`.
+3. Try up to three. A stand-in refused as `UNAVAILABLE` or `INVALID` moves on to the next;
+   any other error propagates.
+4. The one that answers is logged as a warning and remembered for an hour, in this process.
+   With none, the original error is raised and the chain moves to the next provider.
+
+`rank_replacements` prefers the same line and size, then the newest version. A premium tier
+is offered only when the configured model is premium, and a `:free` model is only replaced
+by another free one. A stand-in's price can still differ. The response and attempt records
+keep the configured provider's `name`.
+
+This handles retired names, not a vendor changing its request format: that needs a release.
 
 ### 5.2 `ProviderRegistry`
 
@@ -399,6 +421,11 @@ backoff", or a concrete outcome:
             if hint is None or hint <= self._rate_limit_max_wait:
                 return None
 
+        nowhere_to_go = not has_more_credentials and not has_more_providers
+        if error_class is ErrorClass.UNAVAILABLE and nowhere_to_go:
+            # "Every provider is exhausted" would hide that the model name is wrong.
+            context.error = self._terminal_error(provider.name, error_class, exc)
+            return HandlerOutcome.STOP
         if is_fallback_worthy(error_class) or is_retryable(error_class):
             return HandlerOutcome.FALLBACK
         if error_class is ErrorClass.AUTH and has_more_credentials:
@@ -448,7 +475,7 @@ class FallbackChain:
 | Predicate | True for |
 | --- | --- |
 | `is_retryable` | `TRANSIENT` |
-| `is_fallback_worthy` | `RATE_LIMIT`, `QUOTA` |
+| `is_fallback_worthy` | `RATE_LIMIT`, `QUOTA`, `UNAVAILABLE` |
 | `is_terminal` | `AUTH`, `INVALID`, `CONTENT` |
 
 ---

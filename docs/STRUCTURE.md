@@ -8,6 +8,9 @@ to refresh it, and never edit between the markers by hand.
 ```text
 ModelDispatcher/
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug.yml
+│   │   └── feature.yml
 │   ├── workflows/
 │   │   ├── ci.yml
 │   │   ├── release.yml
@@ -167,6 +170,8 @@ ModelDispatcher/
 │       │   ├── base.py                   # The Strategy interface for model providers.
 │       │   ├── gemini_provider.py        # Google Gemini provider strategy.
 │       │   ├── mock_provider.py          # In-memory mock provider for tests and the zero-dependency demo.
+│       │   ├── model_ranking.py          # Which of a vendor's current models best replaces one it has retired.
+│       │   ├── model_recovery.py         # Keep a vendor adapter working after the vendor retires its model.
 │       │   ├── openai_compatible.py      # Adapters for vendors that speak the OpenAI chat-completions REST shape.
 │       │   ├── openai_provider.py        # OpenAI provider strategy.
 │       │   ├── registry.py               # Registry and lookup for provider strategies.
@@ -233,6 +238,8 @@ ModelDispatcher/
 │   ├── test_byok.py                      # Behavioral tests for the `byok` server-integration subpackage.
 │   ├── test_fallback_chain.py            # Behavioral tests for chain-of-responsibility fallback and failover.
 │   ├── test_gateway_facade.py            # Behavioral tests for the public facade, perimeter, and API surface.
+│   ├── test_model_ranking.py             # Behavioral tests for choosing a stand-in for a retired model.
+│   ├── test_model_recovery.py            # Behavioral tests for carrying on after a vendor retires a model.
 │   ├── test_onboarding_handoff.py        # Behavioral tests for the two-stage onboarding flow and Stage-2 handoff.
 │   ├── test_providers_adapters.py        # Unit tests for the OpenAI/Anthropic/Gemini adapter translation layers.
 │   ├── test_quota_manager.py             # Behavioral tests for token-aware quota reservation and reconciliation.

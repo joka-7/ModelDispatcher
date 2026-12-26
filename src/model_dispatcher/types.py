@@ -100,6 +100,8 @@ class ErrorClass(StrEnum):
     AUTH = "auth"
     TRANSIENT = "transient"
     INVALID = "invalid"
+    UNAVAILABLE = "unavailable"
+    """The model was retired, or this key may not use it."""
     CONTENT = "content"
 
 

@@ -34,6 +34,7 @@ class GroqProvider(OpenAIProvider):
 
     _BASE_URL = "https://api.groq.com/openai/v1"
     _DEFAULT_MODEL = "openai/gpt-oss-120b"
+    _KNOWN_GOOD = ("openai/gpt-oss-20b", _DEFAULT_MODEL)
 
     def __init__(
         self,
@@ -56,6 +57,7 @@ class OpenRouterProvider(OpenAIProvider):
 
     _BASE_URL = "https://openrouter.ai/api/v1"
     _DEFAULT_MODEL = "deepseek/deepseek-chat-v3-0324:free"
+    _KNOWN_GOOD = ()
 
     def __init__(
         self,
@@ -78,6 +80,7 @@ class CerebrasProvider(OpenAIProvider):
 
     _BASE_URL = "https://api.cerebras.ai/v1"
     _DEFAULT_MODEL = "llama-3.3-70b"
+    _KNOWN_GOOD = ("gpt-oss-120b",)
 
     def __init__(
         self,
@@ -100,6 +103,7 @@ class MistralProvider(OpenAIProvider):
 
     _BASE_URL = "https://api.mistral.ai/v1"
     _DEFAULT_MODEL = "mistral-small-latest"
+    _KNOWN_GOOD = (_DEFAULT_MODEL,)
 
     def __init__(
         self,
