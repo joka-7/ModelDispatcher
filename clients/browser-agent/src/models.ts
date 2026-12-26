@@ -124,7 +124,7 @@ function distance(a: ParsedModel, b: ParsedModel): number {
 
 /**
  * Stand-ins for `wanted`, closest first: same line and size ("flash", "mini",
- * "haiku"), then the newest version of it. Never includes a premium tier the
+ * "haiku"), then the newest version of it. A cheap model gets a cheap one first. Never includes a premium tier the
  * user didn't choose. When the whole line is gone, `preferred` (known-good
  * models, best first) comes before the rest. Empty when nothing is suitable.
  */
@@ -134,6 +134,7 @@ export function rankReplacements(
   preferred: readonly string[] = [],
 ): readonly string[] {
   const target = parseModel(wanted);
+  const pricier = (model: ParsedModel): number => Number(hasWord(target, CHEAP) && !hasWord(model, CHEAP));
   const preference = (id: string): number => (preferred.includes(id) ? preferred.indexOf(id) : preferred.length);
   return available
     .filter((id) => id !== wanted)
@@ -142,6 +143,8 @@ export function rankReplacements(
     .filter(({ model }) => hasWord(target, PREMIUM) || !hasWord(model, PREMIUM))
     .sort(
       (a, b) =>
+        Number(a.distance === Infinity) - Number(b.distance === Infinity) ||
+        pricier(a.model) - pricier(b.model) ||
         byNumber(a.distance, b.distance) ||
         (a.distance === Infinity ? preference(a.id) - preference(b.id) : 0) ||
         familiarity(b.model) - familiarity(a.model) ||
