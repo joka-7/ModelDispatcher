@@ -16,7 +16,7 @@ identity rather than reimplementing translation.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, ClassVar
 
 from typing_extensions import override
 
@@ -32,15 +32,19 @@ from ..types import (
     ToolCall,
     Usage,
 )
-from .base import ModelProvider
+from .model_recovery import LIST_TIMEOUT_SECONDS, RecoveringProvider
 
 __all__ = ["OpenAIProvider"]
 
 _DEFAULT_MAX_TOKENS = 4096
+_MIN_CONTEXT_TOKENS = 8192
+_MODEL_GONE_CODES = frozenset({"model_not_found", "model_decommissioned"})
 
 
-class OpenAIProvider(ModelProvider):
+class OpenAIProvider(RecoveringProvider):
     """Adapter for OpenAI chat models."""
+
+    _KNOWN_GOOD: ClassVar[tuple[str, ...]] = ("gpt-6-luna",)
 
     def __init__(
         self,
@@ -77,8 +81,8 @@ class OpenAIProvider(ModelProvider):
         self._counter = TokenCounter()
 
     @override
-    def complete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    def _send(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         import openai
 
@@ -89,8 +93,8 @@ class OpenAIProvider(ModelProvider):
         return self._to_response(response)
 
     @override
-    async def acomplete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    async def _asend(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         import openai
 
@@ -101,6 +105,28 @@ class OpenAIProvider(ModelProvider):
         return self._to_response(response)
 
     @override
+    def _list_models(self, api_key: str | None) -> list[str]:
+        import openai
+
+        client = openai.OpenAI(
+            api_key=api_key or self._api_key,
+            base_url=self._base_url,
+            timeout=LIST_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
+        # Groq adds these two fields, and hosts a few models too small to chat with.
+        ids = [
+            model.id
+            for model in client.models.list().data
+            if getattr(model, "active", True) is not False
+            and (getattr(model, "context_window", None) or _MIN_CONTEXT_TOKENS)
+            >= _MIN_CONTEXT_TOKENS
+        ]
+        if self._base_url is None:
+            return [model for model in ids if model.startswith("gpt-")]
+        return ids
+
+    @override
     def estimate_tokens(self, request: CompletionRequest) -> int:
         return self._counter.estimate(request)
 
@@ -109,6 +135,9 @@ class OpenAIProvider(ModelProvider):
         """Map OpenAI SDK rate-limit/API errors onto normalised classes."""
         import openai
 
+        # Groq reports a retired model as a 400, so the code comes before the status.
+        if getattr(exc, "code", None) in _MODEL_GONE_CODES:
+            return ErrorClass.UNAVAILABLE
         if isinstance(exc, openai.RateLimitError):
             # OpenAI reports both throttling and hard quota exhaustion as 429;
             # the ``insufficient_quota`` code distinguishes the latter.
@@ -223,4 +252,6 @@ class OpenAIProvider(ModelProvider):
             return ErrorClass.AUTH
         if status_code >= 500:
             return ErrorClass.TRANSIENT
+        if status_code == 404:
+            return ErrorClass.UNAVAILABLE
         return ErrorClass.INVALID

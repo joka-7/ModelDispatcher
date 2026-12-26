@@ -36,6 +36,7 @@ describe("pickReplacement", () => {
     ["gemini-2.5-flash-lite", ["gemini-3-flash", "gemini-3.1-flash-lite"], "gemini-3.1-flash-lite"],
     ["claude-haiku-4-5-20251001", ["claude-opus-5", "claude-sonnet-5", "claude-haiku-5"], "claude-haiku-5"],
     ["gpt-4o-mini", ["gpt-5", "gpt-5-mini", "gpt-4.1-mini", "gpt-5-nano"], "gpt-5-mini"],
+    ["gpt-4o-mini", ["gpt-5.1", "gpt-6-luna"], "gpt-6-luna"],
     ["gpt-4o-mini", ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"], "gpt-6-luna"],
     ["llama-3.1-8b-instant", ["openai/gpt-oss-120b", "llama-4-8b-instant"], "llama-4-8b-instant"],
     ["gpt-4o-mini", OPENAI, "gpt-5-mini"],

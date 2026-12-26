@@ -25,10 +25,14 @@ def is_retryable(error_class: ErrorClass) -> bool:
 def is_fallback_worthy(error_class: ErrorClass) -> bool:
     """Return ``True`` if the request should escalate to the next candidate.
 
-    Rate limits and provider-side quota exhaustion qualify: the model is healthy
-    but unavailable *to us right now*, so a different provider may succeed.
+    Rate limits, provider-side quota exhaustion, and a model that is gone
+    qualify: the request is fine, so a different provider may succeed.
     """
-    return error_class in (ErrorClass.RATE_LIMIT, ErrorClass.QUOTA)
+    return error_class in (
+        ErrorClass.RATE_LIMIT,
+        ErrorClass.QUOTA,
+        ErrorClass.UNAVAILABLE,
+    )
 
 
 def is_terminal(error_class: ErrorClass) -> bool:

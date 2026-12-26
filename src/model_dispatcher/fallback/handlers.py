@@ -269,6 +269,8 @@ class ModelInvocationHandler(FallbackHandler):
 
         * transient → retry the *same* credential after exponential backoff,
           up to ``max_attempts``, then move to the next credential;
+        * unavailable model → move to the next credential or provider; with
+          neither left, ``STOP`` with the vendor's own message;
         * rate-limit / quota → move to the next credential immediately —
           *unless* there is nowhere better to go (no pooled key, no fallback
           provider left), in which case a rate limit is instead retried
@@ -457,6 +459,11 @@ class ModelInvocationHandler(FallbackHandler):
             if hint is None or hint <= self._rate_limit_max_wait:
                 return None
 
+        nowhere_to_go = not has_more_credentials and not has_more_providers
+        if error_class is ErrorClass.UNAVAILABLE and nowhere_to_go:
+            # "Every provider is exhausted" would hide that the model name is wrong.
+            context.error = self._terminal_error(provider.name, error_class, exc)
+            return HandlerOutcome.STOP
         if is_fallback_worthy(error_class) or is_retryable(error_class):
             return HandlerOutcome.FALLBACK
         if error_class is ErrorClass.AUTH and has_more_credentials:

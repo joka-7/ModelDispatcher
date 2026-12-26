@@ -18,6 +18,7 @@ works unchanged; the id never needs to round-trip to Gemini itself.
 from __future__ import annotations
 
 import base64
+import re
 from typing import TYPE_CHECKING, Any
 
 from typing_extensions import override
@@ -34,7 +35,7 @@ from ..types import (
     ToolCall,
     Usage,
 )
-from .base import ModelProvider
+from .model_recovery import LIST_TIMEOUT_SECONDS, RecoveringProvider
 
 if TYPE_CHECKING:
     from ..types import JSONValue
@@ -48,8 +49,10 @@ _DEFAULT_MAX_TOKENS = 4096
 _SKIP_SIGNATURE = b"skip_thought_signature_validator"
 
 
-class GeminiProvider(ModelProvider):
+class GeminiProvider(RecoveringProvider):
     """Adapter for Google Gemini models."""
+
+    _KNOWN_GOOD = ("gemini-3.5-flash-lite",)
 
     def __init__(
         self,
@@ -71,8 +74,8 @@ class GeminiProvider(ModelProvider):
         self._counter = TokenCounter()
 
     @override
-    def complete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    def _send(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         from google import genai
 
@@ -86,8 +89,8 @@ class GeminiProvider(ModelProvider):
         return self._to_response(response)
 
     @override
-    async def acomplete(
-        self, request: CompletionRequest, *, api_key: str | None = None
+    async def _asend(
+        self, request: CompletionRequest, api_key: str | None
     ) -> CompletionResponse:
         from google import genai
 
@@ -99,6 +102,23 @@ class GeminiProvider(ModelProvider):
             config=self._build_config(request, system),
         )
         return self._to_response(response)
+
+    @override
+    def _list_models(self, api_key: str | None) -> list[str]:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(
+            api_key=api_key or self._api_key,
+            http_options=types.HttpOptions(timeout=int(LIST_TIMEOUT_SECONDS * 1000)),
+        )
+        ids = [
+            (model.name or "").removeprefix("models/")
+            for model in client.models.list(config={"page_size": 1000})
+            if "generateContent" in (model.supported_actions or [])
+        ]
+        # Aliases such as "gemini-flash-latest" carry no version to compare.
+        return [m for m in ids if m.startswith("gemini-") and re.search(r"\d", m)]
 
     @override
     def estimate_tokens(self, request: CompletionRequest) -> int:
@@ -260,4 +280,6 @@ class GeminiProvider(ModelProvider):
             return ErrorClass.AUTH
         if status_code >= 500:
             return ErrorClass.TRANSIENT
+        if status_code == 404:
+            return ErrorClass.UNAVAILABLE
         return ErrorClass.INVALID
