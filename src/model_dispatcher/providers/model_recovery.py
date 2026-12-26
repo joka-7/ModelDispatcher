@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import copy
-import hashlib
 import logging
 import threading
 import time
@@ -53,10 +52,10 @@ class ReplacementMemory:
         self._ttl = ttl_seconds
         self._max_entries = max_entries
         self._clock = clock
-        self._entries: dict[tuple[str, str], tuple[str, float]] = {}
+        self._entries: dict[tuple[str, int], tuple[str, float]] = {}
         self._lock = threading.Lock()
 
-    def get(self, key: tuple[str, str]) -> str | None:
+    def get(self, key: tuple[str, int]) -> str | None:
         """Return the remembered stand-in, or ``None`` if absent or expired."""
         with self._lock:
             entry = self._entries.get(key)
@@ -68,7 +67,7 @@ class ReplacementMemory:
                 return None
             return model
 
-    def put(self, key: tuple[str, str], model: str) -> None:
+    def put(self, key: tuple[str, int], model: str) -> None:
         """Remember ``model``, dropping the oldest entry when full."""
         with self._lock:
             self._entries.pop(key, None)
@@ -191,7 +190,9 @@ class RecoveringProvider(ModelProvider):
             extra={"provider": self.name, "replacement": model},
         )
 
-    def _memory_key(self, api_key: str | None) -> tuple[str, str]:
-        """Identify our model and the key in use, without keeping the key itself."""
-        secret = api_key or self._api_key or ""
-        return self.name, hashlib.sha256(secret.encode()).hexdigest()
+    def _memory_key(self, api_key: str | None) -> tuple[str, int]:
+        """Identify our model and the key in use, without keeping the key itself.
+
+        ``hash`` is salted per process, so the value means nothing outside it.
+        """
+        return self.name, hash(api_key or self._api_key)

@@ -196,11 +196,11 @@ def test_replacement_memory_expires_and_drops_the_oldest() -> None:
     now = 0.0
     memory = ReplacementMemory(ttl_seconds=10, max_entries=2, clock=lambda: now)
     for name in ("a", "b", "c"):
-        memory.put((name, "k"), f"{name}-new")
+        memory.put((name, 1), f"{name}-new")
 
-    assert [memory.get((n, "k")) for n in "abc"] == [None, "b-new", "c-new"]
+    assert [memory.get((n, 1)) for n in "abc"] == [None, "b-new", "c-new"]
     now = 10.0
-    assert memory.get(("c", "k")) is None
+    assert memory.get(("c", 1)) is None
 
 
 def test_gateway_moves_to_the_next_provider_when_no_model_is_left(
