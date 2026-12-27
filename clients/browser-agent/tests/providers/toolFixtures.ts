@@ -2,7 +2,7 @@
 
 import { vi } from "vitest";
 
-import type { ToolChatMessage, ToolSpec } from "../../src/types.js";
+import type { ChatMessage, ToolChatMessage, ToolSpec } from "../../src/types.js";
 
 export function mockReply(body: unknown): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body)));
@@ -47,3 +47,14 @@ export const history: ToolChatMessage[] = [
     ],
   },
 ];
+
+/** Two pictures with a question, and a picture on its own. */
+export const asked: ChatMessage = {
+  role: "user",
+  content: "What is this?",
+  images: [
+    { mimeType: "image/jpeg", data: "AAA=" },
+    { mimeType: "image/png", data: "BBB=" },
+  ],
+};
+export const wordless: ChatMessage = { role: "user", content: "", images: [{ mimeType: "image/jpeg", data: "AAA=" }] };

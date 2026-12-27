@@ -142,7 +142,9 @@ function systemOf(messages: readonly ToolChatMessage[], explicit: string | undef
 /** What goes to the provider: no system turns (sent as the instruction) and no
  * empty plain turns, which Anthropic and Gemini reject. */
 function sendable(history: readonly ToolChatMessage[]): ToolChatMessage[] {
-  return history.filter((m) => m.role !== "system" && (m.role === "tool" || "toolCalls" in m || m.content !== ""));
+  return history.filter(
+    (m) => m.role !== "system" && (m.role === "tool" || "toolCalls" in m || m.content !== "" || m.images?.length),
+  );
 }
 
 async function runTool(tools: ReadonlyMap<string, Tool>, call: ToolCall): Promise<ToolResult> {

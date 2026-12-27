@@ -36,11 +36,12 @@ export function buildMessages(
   const { forceTrailingFiller = false, fillerContent = "begin", dropContent } = options;
 
   let messages = uiMessages
-    .map(({ role, content }): ChatMessage => ({
+    .map(({ role, content, images }): ChatMessage => ({
       role: VALID_TURN_ROLES.has(role) ? role : "user",
       content: String(content ?? "").trim().slice(0, MAX_MESSAGE_LENGTH),
+      ...(images?.length ? { images } : {}),
     }))
-    .filter((m) => m.content.length > 0 && (dropContent === undefined || m.content !== dropContent));
+    .filter((m) => (m.content.length > 0 || m.images) && (dropContent === undefined || m.content !== dropContent));
 
   if (forceTrailingFiller) {
     messages = [...messages, { role: "user", content: fillerContent }];
@@ -52,7 +53,12 @@ export function buildMessages(
   for (const message of messages) {
     const last = merged.at(-1);
     if (last && last.role === message.role) {
-      merged[merged.length - 1] = { role: last.role, content: `${last.content}\n\n${message.content}` };
+      const images = [...(last.images ?? []), ...(message.images ?? [])];
+      merged[merged.length - 1] = {
+        role: last.role,
+        content: [last.content, message.content].filter(Boolean).join("\n\n"),
+        ...(images.length ? { images } : {}),
+      };
     } else {
       merged.push(message);
     }

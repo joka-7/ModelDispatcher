@@ -59,6 +59,31 @@ shortlist of current models per vendor — together enough to render a
 provider `<select>` and a model `<select>`, the same shape every app's
 `APIKeySettings`/`Settings` screen already builds by hand.
 
+### Pictures
+
+A user turn can carry pictures, in every entry point (`complete`,
+`streamComplete`, `streamChat`, `runWithTools`):
+
+```ts
+import { complete, imageFromDataUrl } from "modeldispatcher-browser-agent";
+
+const image = imageFromDataUrl(canvas.toDataURL("image/jpeg", 0.85));
+await complete(cfg, [{ role: "user", content: "What is in this picture?", images: [image] }]);
+```
+
+- **Fallback works the same.** A provider whose model can't see refuses the
+  request and the next one gets the picture. Ollama doesn't refuse by itself,
+  so its model is looked up first (`/api/show`).
+- **Which models see:** the current Gemini, Claude and OpenAI chat models do.
+  On Groq and Ollama it depends on the model; the default ones are text-only.
+- **Shrink before sending.** Pictures go as they are: providers limit the size
+  and number per request, and charge by resolution. About 1500 px on the long
+  side is plenty for most questions.
+- **`timeoutMs`** raises the 60-second limit per request, which a local model
+  looking at a picture can exceed.
+- After a picture, `out.messages` from `runWithTools` holds it too, so
+  continuing that conversation sends (and pays for) it again.
+
 ### Models that get retired
 
 Vendors retire models every few months. Nothing here depends on the bundled
@@ -289,5 +314,5 @@ npm run typecheck
 npm test
 ```
 
-All 81 tests run against mocked `fetch`/`ReadableStream`/`window.open`/
+All tests run against mocked `fetch`/`ReadableStream`/`window.open`/
 clipboard — no real network, no real API key needed.

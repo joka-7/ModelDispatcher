@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { completeAnthropic, completeWithToolsAnthropic, streamAnthropic } from "../../src/providers/anthropic.js";
-import { history, mockReply, quote, sentBody } from "./toolFixtures.js";
+import { asked, history, mockReply, quote, sentBody, wordless } from "./toolFixtures.js";
 import type { ProviderCallConfig } from "../../src/types.js";
 
 const cfg: ProviderCallConfig = { provider: "anthropic", apiKey: "sk-ant-x", model: "claude-haiku-4-5", ollamaUrl: "" };
@@ -124,5 +124,40 @@ describe("completeWithToolsAnthropic", () => {
     mockReply(reply);
 
     await expect(completeWithToolsAnthropic(cfg, history.slice(0, 2), [quote], {})).rejects.toThrow(message);
+  });
+});
+
+describe("Anthropic images", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const reply = { content: [{ type: "text", text: "a cat" }] };
+  const calls = {
+    complete: (m: typeof asked) => completeAnthropic(cfg, [m]),
+    withTools: (m: typeof asked) => completeWithToolsAnthropic(cfg, [m], []),
+  };
+
+  it.each(["complete", "withTools"] as const)("%s sends the pictures before the question", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](asked);
+    expect(sentBody(fetchMock).messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "AAA=" } },
+          { type: "image", source: { type: "base64", media_type: "image/png", data: "BBB=" } },
+          { type: "text", text: "What is this?" },
+        ],
+      },
+    ]);
+  });
+
+  it.each(["complete", "withTools"] as const)("%s sends no empty text next to a lone picture", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](wordless);
+    expect(sentBody(fetchMock).messages).toEqual([
+      { role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "AAA=" } }] },
+    ]);
   });
 });

@@ -62,9 +62,21 @@ export interface ProviderCallConfig {
 
 export type ChatRole = "system" | "user" | "assistant";
 
+/** A picture sent along with a message. {@link imageFromDataUrl} builds one
+ * from what a canvas or a FileReader returns. */
+export interface ImageInput {
+  /** `image/jpeg`, `image/png` or `image/webp`: the types every provider reads. */
+  readonly mimeType: string;
+  /** Base64, without the `data:…;base64,` prefix. */
+  readonly data: string;
+}
+
 export interface ChatMessage {
   readonly role: ChatRole;
   readonly content: string;
+  /** Pictures the model should look at; user turns only. A provider whose
+   * model can't see refuses the request, so the next candidate answers. */
+  readonly images?: readonly ImageInput[];
 }
 
 /**
@@ -143,6 +155,9 @@ export interface RequestOptions {
   /** Cancel the request (e.g. component unmount). Independent of, and
    * merged with, the library's own request timeout. */
   signal?: AbortSignal;
+  /** How long one request may take, `DEFAULT_TIMEOUT_MS` unless set. A local
+   * model looking at a picture can need minutes. */
+  timeoutMs?: number;
 }
 
 export interface StreamOptions extends RequestOptions {

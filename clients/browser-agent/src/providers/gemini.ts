@@ -17,18 +17,25 @@ import type {
 
 const DEFAULT_MAX_TOKENS = 1024;
 
-interface GeminiPart {
-  text: string;
-}
+type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+
 interface GeminiContent {
   role: "user" | "model";
   parts: GeminiPart[];
 }
 
+/** Pictures first, then the text that asks about them; no empty text part next to a picture. */
+function partsOf({ content, images = [] }: ChatMessage): GeminiPart[] {
+  return [
+    ...images.map(({ mimeType, data }) => ({ inlineData: { mimeType, data } })),
+    ...(content || !images.length ? [{ text: content }] : []),
+  ];
+}
+
 function toContents(messages: readonly ChatMessage[]): GeminiContent[] {
   return messages
     .filter((m) => m.role !== "system")
-    .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: partsOf(m) }));
 }
 
 function systemInstructionOf(messages: readonly ChatMessage[], explicit?: string): string | undefined {
@@ -61,6 +68,7 @@ export async function completeGemini(
       body: JSON.stringify(buildBody(messages, options)),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();
@@ -82,6 +90,7 @@ export async function streamGemini(
       body: JSON.stringify(buildBody(messages, options)),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
 
@@ -132,7 +141,7 @@ function functionDeclaration(tool: ToolSpec) {
 }
 
 type GeminiToolPart =
-  | { text: string }
+  | GeminiPart
   | { functionCall: { name: string; args: Readonly<Record<string, unknown>> }; thoughtSignature?: string }
   | { functionResponse: { name: string; response: { result: string } | { error: string } } };
 
@@ -162,7 +171,7 @@ function toToolContents(messages: readonly ToolChatMessage[]): { role: "user" | 
           ],
         };
       }
-      return { role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] };
+      return { role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: partsOf(m) };
     });
 }
 
@@ -194,6 +203,7 @@ export async function completeWithToolsGemini(
       }),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();
