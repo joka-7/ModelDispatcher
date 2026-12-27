@@ -23,10 +23,19 @@ const BASE_URLS: Record<"openai" | "groq", string> = {
   groq: "https://api.groq.com/openai/v1/chat/completions",
 };
 
+/** Pictures first, then the text that asks about them. */
+function contentOf({ content, images = [] }: ChatMessage) {
+  if (!images.length) return content;
+  return [
+    ...images.map(({ mimeType, data }) => ({ type: "image_url", image_url: { url: `data:${mimeType};base64,${data}` } })),
+    ...(content ? [{ type: "text", text: content }] : []),
+  ];
+}
+
 function toApiMessages(messages: readonly ChatMessage[], systemInstruction?: string) {
   const hasSystemTurn = messages.some((m) => m.role === "system");
   const system = !hasSystemTurn && systemInstruction ? [{ role: "system", content: systemInstruction }] : [];
-  return [...system, ...messages.map((m) => ({ role: m.role, content: m.content }))];
+  return [...system, ...messages.map((m) => ({ role: m.role, content: contentOf(m) }))];
 }
 
 /** OpenAI's newer models reject `max_tokens`; every one of its models takes the new name. */
@@ -65,6 +74,7 @@ async function request(
       body: JSON.stringify(buildBody(cfg, messages, options, stream)),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   return res;
@@ -129,7 +139,7 @@ function toToolApiMessages(messages: readonly ToolChatMessage[], systemInstructi
           },
         ];
       }
-      return [{ role: m.role, content: m.content }];
+      return [{ role: m.role, content: contentOf(m) }];
     }),
   ];
 }
@@ -183,6 +193,7 @@ export async function completeWithToolsOpenAICompatible(
       }),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();

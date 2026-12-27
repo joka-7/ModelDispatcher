@@ -21,8 +21,17 @@ import type {
 const DEFAULT_MAX_TOKENS = 4096;
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
+/** Pictures first, then the text that asks about them; no empty text block, which Claude rejects. */
+function contentOf({ content, images = [] }: ChatMessage) {
+  if (!images.length) return content;
+  return [
+    ...images.map(({ mimeType, data }) => ({ type: "image", source: { type: "base64", media_type: mimeType, data } })),
+    ...(content ? [{ type: "text", text: content }] : []),
+  ];
+}
+
 function toApiMessages(messages: readonly ChatMessage[]) {
-  return messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content }));
+  return messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: contentOf(m) }));
 }
 
 function systemOf(messages: readonly ChatMessage[], explicit?: string): string | undefined {
@@ -73,6 +82,7 @@ export async function completeAnthropic(
     ANTHROPIC_URL,
     { method: "POST", headers: headers(cfg), body: JSON.stringify(buildBody(cfg, messages, options, false)) },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();
@@ -89,6 +99,7 @@ export async function streamAnthropic(
     ANTHROPIC_URL,
     { method: "POST", headers: headers(cfg), body: JSON.stringify(buildBody(cfg, messages, options, true)) },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
 
@@ -133,7 +144,7 @@ function toToolApiMessages(messages: readonly ToolChatMessage[]) {
           ],
         };
       }
-      return { role: m.role, content: m.content };
+      return { role: m.role, content: contentOf(m) };
     });
 }
 
@@ -161,6 +172,7 @@ export async function completeWithToolsAnthropic(
       }),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw await providerError(res);
   const data = await res.json();

@@ -18,10 +18,15 @@ import type {
 
 const DEFAULT_MAX_TOKENS = 1024;
 
+/** One plain turn; pictures travel beside the text as bare base64. */
+function plainTurn({ role, content, images = [] }: ChatMessage) {
+  return { role, content, ...(images.length ? { images: images.map((image) => image.data) } : {}) };
+}
+
 function toApiMessages(messages: readonly ChatMessage[], systemInstruction?: string) {
   const hasSystemTurn = messages.some((m) => m.role === "system");
   const system = !hasSystemTurn && systemInstruction ? [{ role: "system", content: systemInstruction }] : [];
-  return [...system, ...messages.map((m) => ({ role: m.role, content: m.content }))];
+  return [...system, ...messages.map(plainTurn)];
 }
 
 function buildBody(cfg: ProviderCallConfig, messages: readonly ChatMessage[], options: RequestOptions, stream: boolean) {
@@ -39,12 +44,43 @@ function ollamaError(res: Response, model: string): Error {
     : new Error(`Ollama error: HTTP ${res.status}. Is Ollama running?`);
 }
 
+/**
+ * Ollama doesn't check up front that a model can see, so a text-only one could
+ * answer about a picture it never saw. Ask first, so that this counts as a
+ * failure and the next provider gets the picture. Servers too old to report
+ * capabilities are left to answer for themselves.
+ */
+async function requireSight(
+  baseUrl: string,
+  cfg: ProviderCallConfig,
+  messages: readonly ToolChatMessage[],
+  options: RequestOptions,
+): Promise<void> {
+  if (!messages.some((m) => "images" in m && m.images?.length)) return;
+  const res = await fetchWithRetry(
+    `${baseUrl}/api/show`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: cfg.model }),
+    },
+    options.signal,
+    options.timeoutMs,
+  );
+  if (!res.ok) throw ollamaError(res, cfg.model);
+  const { capabilities } = (await res.json()) as { capabilities?: unknown };
+  if (Array.isArray(capabilities) && !capabilities.includes("vision")) {
+    throw new Error(`Ollama model ${cfg.model} can't read images`);
+  }
+}
+
 export async function completeOllama(
   cfg: ProviderCallConfig,
   messages: readonly ChatMessage[],
   options: RequestOptions = {},
 ): Promise<string> {
   const baseUrl = validateOllamaUrl(cfg.ollamaUrl);
+  await requireSight(baseUrl, cfg, messages, options);
   const res = await fetchWithRetry(
     `${baseUrl}/api/chat`,
     {
@@ -53,6 +89,7 @@ export async function completeOllama(
       body: JSON.stringify(buildBody(cfg, messages, options, false)),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw ollamaError(res, cfg.model);
   const data = await res.json();
@@ -66,6 +103,7 @@ export async function streamOllama(
   options: RequestOptions = {},
 ): Promise<string> {
   const baseUrl = validateOllamaUrl(cfg.ollamaUrl);
+  await requireSight(baseUrl, cfg, messages, options);
   const res = await fetchWithRetry(
     `${baseUrl}/api/chat`,
     {
@@ -74,6 +112,7 @@ export async function streamOllama(
       body: JSON.stringify(buildBody(cfg, messages, options, true)),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw ollamaError(res, cfg.model);
 
@@ -109,7 +148,7 @@ function toToolApiMessages(messages: readonly ToolChatMessage[], systemInstructi
           },
         ];
       }
-      return [{ role: m.role, content: m.content }];
+      return [plainTurn(m)];
     }),
   ];
 }
@@ -126,6 +165,7 @@ export async function completeWithToolsOllama(
   options: RequestOptions = {},
 ): Promise<ToolTurn> {
   const baseUrl = validateOllamaUrl(cfg.ollamaUrl);
+  await requireSight(baseUrl, cfg, messages, options);
   const res = await fetchWithRetry(
     `${baseUrl}/api/chat`,
     {
@@ -147,6 +187,7 @@ export async function completeWithToolsOllama(
       }),
     },
     options.signal,
+    options.timeoutMs,
   );
   if (!res.ok) throw ollamaError(res, cfg.model);
   const data = await res.json();

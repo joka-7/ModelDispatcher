@@ -54,6 +54,17 @@ describe("buildMessages", () => {
     expect(out[0]?.content.length).toBe(4000);
   });
 
+  it("keeps the pictures of a turn, with or without text, when turns are merged", () => {
+    const first = { mimeType: "image/jpeg", data: "AAA=" };
+    const second = { mimeType: "image/png", data: "BBB=" };
+    expect(
+      buildMessages([
+        { role: "user", content: "", images: [first] },
+        { role: "user", content: "and this?", images: [second] },
+      ]),
+    ).toEqual([{ role: "user", content: "and this?", images: [first, second] }]);
+  });
+
   it("an empty history returns a single filler turn", () => {
     expect(buildMessages([])).toEqual([{ role: "user", content: "begin" }]);
   });

@@ -35,6 +35,7 @@ export {
 } from "./externalChatFavorite.js";
 export { DEFAULT_DISPATCHER_FEATURES, resolveDispatcherFeatures } from "./features.js";
 export type { DispatcherFeatureFlags } from "./features.js";
+export { imageFromDataUrl } from "./images.js";
 export { buildMessages } from "./messages.js";
 export type { BuildMessagesOptions } from "./messages.js";
 export { applyModelReplacement, canListModels, listModels, pickReplacement } from "./models.js";
@@ -47,6 +48,7 @@ export type {
   ChatRole,
   ExternalChatProviderId,
   ExternalChatProviderInfo,
+  ImageInput,
   ModelReplacement,
   ProviderCallConfig,
   ProviderCredential,

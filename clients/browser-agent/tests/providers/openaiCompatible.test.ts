@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { completeOpenAICompatible, completeWithToolsOpenAICompatible, parseArguments, streamOpenAICompatible } from "../../src/providers/openaiCompatible.js";
-import { history, mockReply, portfolio, quote, sentBody } from "./toolFixtures.js";
+import { asked, history, mockReply, portfolio, quote, sentBody, wordless } from "./toolFixtures.js";
 import type { ProviderCallConfig } from "../../src/types.js";
 
 const cfg: ProviderCallConfig = { provider: "openai", apiKey: "sk-x", model: "gpt-4o-mini", ollamaUrl: "" };
@@ -142,5 +142,42 @@ describe("completeWithToolsOpenAICompatible", () => {
     mockReply(reply);
 
     await expect(completeWithToolsOpenAICompatible("groq", cfg, history.slice(0, 2), [quote], {})).rejects.toThrow(message);
+  });
+});
+
+const VISION = { provider: "openai", apiKey: "sk-x", model: "gpt-6-luna", ollamaUrl: "" } as const;
+
+describe("OpenAI-compatible images", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const reply = { choices: [{ message: { content: "a cat" } }] };
+  const calls = {
+    complete: (m: typeof asked) => completeOpenAICompatible("openai", VISION, [m]),
+    withTools: (m: typeof asked) => completeWithToolsOpenAICompatible("openai", VISION, [m], []),
+  };
+
+  it.each(["complete", "withTools"] as const)("%s sends the pictures before the question", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](asked);
+    expect(sentBody(fetchMock).messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64,AAA=" } },
+          { type: "image_url", image_url: { url: "data:image/png;base64,BBB=" } },
+          { type: "text", text: "What is this?" },
+        ],
+      },
+    ]);
+  });
+
+  it.each(["complete", "withTools"] as const)("%s sends no empty text next to a lone picture", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](wordless);
+    expect(sentBody(fetchMock).messages).toEqual([
+      { role: "user", content: [{ type: "image_url", image_url: { url: "data:image/jpeg;base64,AAA=" } }] },
+    ]);
   });
 });

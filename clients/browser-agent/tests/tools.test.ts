@@ -103,6 +103,19 @@ describe("runWithTools", () => {
     expect(seen.mock.calls[0]?.[1]).toMatchObject({ isError: true, content: expected });
   });
 
+  it("sends a turn that is only a picture", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(openAIReply("A floor plan."));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await runWithTools(openai, [{ role: "user", content: "", images: [{ mimeType: "image/jpeg", data: "AAA=" }] }], {
+      tools: [quantityTool()],
+    });
+
+    expect(sentBodies(fetchMock)[0]?.messages).toEqual([
+      { role: "user", content: [{ type: "image_url", image_url: { url: "data:image/jpeg;base64,AAA=" } }] },
+    ]);
+  });
+
   it("runs several tools from one turn in the order asked", async () => {
     globalThis.fetch = vi
       .fn()

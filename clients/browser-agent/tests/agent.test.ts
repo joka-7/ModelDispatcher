@@ -116,6 +116,29 @@ describe("complete", () => {
     await expect(complete(cfg, "hi")).resolves.toBe("from anthropic");
   });
 
+  it("hands a picture to the next provider when the first one's model can't see", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ error: { message: "messages[0].content must be a string" } }, 400))
+      .mockResolvedValueOnce(jsonResponse({ candidates: [{ content: { parts: [{ text: "a floor plan" }] } }] }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const cfg: AgentConfig = {
+      providers: [
+        { provider: "groq", model: "openai/gpt-oss-20b", apiKeys: ["gsk-x"] },
+        { provider: "gemini", model: "gemini-3.5-flash-lite", apiKeys: ["AIza-x"] },
+      ],
+      ollamaUrl: "",
+    };
+
+    const images = [{ mimeType: "image/jpeg", data: "AAA=" }];
+    await expect(complete(cfg, [{ role: "user", content: "What is this?", images }])).resolves.toBe("a floor plan");
+    const body = JSON.parse((fetchMock.mock.calls[1]![1] as RequestInit).body as string);
+    expect(body.contents[0].parts).toEqual([
+      { inlineData: { mimeType: "image/jpeg", data: "AAA=" } },
+      { text: "What is this?" },
+    ]);
+  });
+
   it("throws AllProvidersExhaustedError listing every failed attempt when all candidates fail", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse({ error: { message: "down" } }, 400)) as unknown as typeof fetch;
     const cfg: AgentConfig = {

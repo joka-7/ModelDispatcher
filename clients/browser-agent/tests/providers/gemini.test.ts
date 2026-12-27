@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { completeGemini, completeWithToolsGemini, geminiSchema, streamGemini } from "../../src/providers/gemini.js";
-import { history, mockReply, portfolio, quote, sentBody } from "./toolFixtures.js";
+import { asked, history, mockReply, portfolio, quote, sentBody, wordless } from "./toolFixtures.js";
 import type { ProviderCallConfig } from "../../src/types.js";
 
 const cfg: ProviderCallConfig = { provider: "gemini", apiKey: "AIza-x", model: "gemini-2.0-flash", ollamaUrl: "" };
@@ -150,5 +150,38 @@ describe("completeWithToolsGemini", () => {
     mockReply(reply);
 
     await expect(completeWithToolsGemini(cfg, history.slice(0, 2), [quote], {})).rejects.toThrow(message);
+  });
+});
+
+describe("Gemini images", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const reply = { candidates: [{ content: { parts: [{ text: "a cat" }] } }] };
+  const calls = {
+    complete: (m: typeof asked) => completeGemini(cfg, [m]),
+    withTools: (m: typeof asked) => completeWithToolsGemini(cfg, [m], []),
+  };
+
+  it.each(["complete", "withTools"] as const)("%s sends the pictures before the question", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](asked);
+    expect(sentBody(fetchMock).contents).toEqual([
+      {
+        role: "user",
+        parts: [
+          { inlineData: { mimeType: "image/jpeg", data: "AAA=" } },
+          { inlineData: { mimeType: "image/png", data: "BBB=" } },
+          { text: "What is this?" },
+        ],
+      },
+    ]);
+  });
+
+  it.each(["complete", "withTools"] as const)("%s sends no empty text next to a lone picture", async (call) => {
+    const fetchMock = mockReply(reply);
+    await calls[call](wordless);
+    expect(sentBody(fetchMock).contents).toEqual([{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: "AAA=" } }] }]);
   });
 });
