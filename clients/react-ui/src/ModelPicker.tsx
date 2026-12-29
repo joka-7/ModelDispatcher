@@ -7,11 +7,10 @@
  * changed `AgentConfig` out. Wire it to `loadConfig`/`saveConfig` from
  * `modeldispatcher-browser-agent` (or your own store) at the call site.
  *
- * With nothing saved it opens on three steps: tick one or more providers,
- * open each one's site for a key, paste it. After that it lists what is
- * saved. `config.providers` is a fallback *list*: the dispatcher tries each
- * in order, so the first is the one in use and the rest are backups. Models
- * and extra pooled keys are there, folded away, since few people need them.
+ * One short form adds a key: choose a provider, open its site, paste. The
+ * same provider can be added as often as there are keys for it. Below it,
+ * every saved key has a line of its own, in the order the dispatcher tries
+ * them. Models are there, folded away, since few people need them.
  *
  * Settings only: nothing rendered here ever calls `openExternalChat`. Picking
  * a favorite free AI app just saves *which* product the user would reach for;
@@ -19,18 +18,18 @@
  * question, via {@link AskExternallyButton}, not here.
  */
 
-import { useState } from "react";
 import {
   EXTERNAL_CHAT_PROVIDERS,
   PROVIDERS,
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { isUsable } from "./config.js";
+import { changeProvider, listEntries } from "./config.js";
 import { Disclosure } from "./Disclosure.js";
 import { dirFor, resolveStrings, type Locale } from "./i18n.js";
-import { ProviderCard, type ProviderRole } from "./ProviderCard.js";
-import { ProviderSetup } from "./ProviderSetup.js";
+import { KeyForm } from "./KeyForm.js";
+import { KeyList } from "./KeyList.js";
+import { ModelSelect } from "./ModelSelect.js";
 
 const DEFAULT_GLOSSARY_URL = "https://joka-7.github.io/ModelDispatcher/ai-glossary.html";
 
@@ -55,7 +54,6 @@ export interface ModelPickerProps {
 }
 
 const EXTERNAL_CHAT_LIST = Object.values(EXTERNAL_CHAT_PROVIDERS);
-const PROVIDER_COUNT = Object.keys(PROVIDERS).length;
 
 export function ModelPicker({
   config,
@@ -65,51 +63,38 @@ export function ModelPicker({
   glossaryUrl = DEFAULT_GLOSSARY_URL,
   locale = "en",
 }: ModelPickerProps): JSX.Element {
-  const [isAdding, setIsAdding] = useState(false);
   const s = resolveStrings(locale).picker;
   const hasProviders = config.providers.length > 0;
-  const usable = config.providers.filter(isUsable);
+  const hasBackup = listEntries(config).filter(({ isUsable }) => isUsable).length > 1;
   const favoriteLabel =
     hasProviders || externalChatFavorite
       ? s.favoriteSummary(externalChatFavorite ? EXTERNAL_CHAT_PROVIDERS[externalChatFavorite].name : s.favoriteNone)
       : s.favoriteWithoutKey;
 
-  function roleOf(index: number): ProviderRole {
-    const credential = config.providers[index];
-    if (!credential || usable.length < 2 || !usable.includes(credential)) return null;
-    return credential === usable[0] ? "first" : "backup";
-  }
-
   return (
     <div className="md-picker" dir={dirFor(locale)}>
-      {hasProviders && !isAdding ? (
+      {hasProviders ? <p className="md-heading">{s.addHeading}</p> : <p className="md-lead">{s.intro}</p>}
+      <KeyForm config={config} onConfigChange={onConfigChange} strings={s} />
+      {hasProviders ? (
         <>
           <p className="md-heading">{s.savedHeading}</p>
-          {config.providers.map((credential, index) => (
-            <ProviderCard
-              key={credential.provider}
-              credential={credential}
-              role={roleOf(index)}
-              config={config}
-              onConfigChange={onConfigChange}
-              strings={s}
-            />
-          ))}
-          {usable.length > 1 && <p className="md-lead">{s.fallbackHint}</p>}
-          {config.providers.length < PROVIDER_COUNT && (
-            <button type="button" className="md-add-more-btn" onClick={() => setIsAdding(true)}>
-              {s.addProviderButton}
-            </button>
-          )}
+          <KeyList config={config} onConfigChange={onConfigChange} strings={s} />
+          {hasBackup && <p className="md-lead">{s.fallbackHint}</p>}
+          <Disclosure label={s.models}>
+            {config.providers.map((credential) => (
+              <div className="md-field" key={credential.provider}>
+                <label htmlFor={`md-model-${credential.provider}`}>{PROVIDERS[credential.provider].name}</label>
+                <ModelSelect
+                  credential={credential}
+                  ollamaUrl={config.ollamaUrl}
+                  onChange={(model) => onConfigChange(changeProvider(config, credential.provider, { model }))}
+                />
+              </div>
+            ))}
+          </Disclosure>
         </>
       ) : (
-        <ProviderSetup
-          config={config}
-          onConfigChange={onConfigChange}
-          onClose={() => setIsAdding(false)}
-          canCancel={hasProviders}
-          strings={s}
-        />
+        <p className="md-lead">{s.severalHint}</p>
       )}
 
       <Disclosure label={favoriteLabel}>

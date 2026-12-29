@@ -50,60 +50,34 @@
   font-weight: 700;
 }
 
-/* ---- the first screen: tick, open the site, paste, save ---- */
+/* ---- the form that adds a key ---- */
 
-.md-setup,
-.md-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.md-choices {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-/* A legend isn't a flex item, so the gap doesn't reach it. */
-.md-choices .md-heading {
-  margin-bottom: 0.75rem;
-}
-
-.md-choice {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.6rem;
-  min-height: 2.75rem;
-  padding-block: 0.25rem;
-  cursor: pointer;
-}
-
-.md-choice input {
-  flex: none;
-  width: 1.4rem;
-  height: 1.4rem;
-  margin: 0;
-  accent-color: var(--md-accent);
-}
-
-.md-steps {
+.md-key-form {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding-bottom: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--md-border);
+  border-radius: var(--md-radius);
+  background: var(--md-surface-muted);
 }
 
 .md-step {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
-.md-error {
+.md-message {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--md-success) 65%, var(--md-text));
+}
+
+.md-message:empty {
+  display: none;
+}
+
+.md-message-error {
   color: var(--md-danger);
 }
 
@@ -142,14 +116,11 @@
 
 .md-select:focus-visible,
 .md-input:focus-visible,
-.md-choice input:focus-visible,
 .md-disclosure-btn:focus-visible,
 .md-help-link:focus-visible,
 .md-glossary-link:focus-visible,
-.md-remove-btn:focus-visible,
-.md-link-btn:focus-visible,
+.md-icon-btn:focus-visible,
 .md-add-btn:focus-visible,
-.md-add-more-btn:focus-visible,
 .md-ask-externally-btn:focus-visible,
 .md-favorite-option input:focus-visible {
   outline: 2px solid var(--md-accent);
@@ -172,49 +143,72 @@
   font-weight: 500;
 }
 
-/* ---- one provider, ticked or saved ---- */
+/* ---- the saved keys, a line each ---- */
 
-.md-provider-card {
-  display: flex;
-  flex-direction: column;
-  padding: 0.25rem 0.9rem;
+.md-key-list {
+  margin: 0;
+  padding: 0 0.4rem;
   border: 1px solid var(--md-border);
   border-radius: var(--md-radius);
   background: var(--md-surface-muted);
+  list-style: none;
 }
 
-.md-provider-card-on {
-  border-color: var(--md-accent);
-  box-shadow: 0 0 0 1px var(--md-accent);
-}
-
-.md-provider-card-head {
+.md-key-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
+  gap: 0.5rem;
+  min-height: 3.6rem;
 }
 
-.md-provider-card-head .md-remove-btn {
-  margin-inline-start: auto;
+.md-key-row + .md-key-row {
+  border-top: 1px solid var(--md-border);
 }
 
-.md-provider-name {
-  font-size: 1rem;
+.md-key-place {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-text-muted) 14%, transparent);
+  color: var(--md-text-muted);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
-.md-badge {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.1rem 0.6rem;
-  border-radius: 999px;
+.md-key-place-first {
+  background: var(--md-accent);
+  color: var(--md-accent-ink);
 }
 
-.md-badge-free {
-  background: color-mix(in srgb, var(--md-success) 14%, transparent);
-  /* The green alone is too pale to read on its own tint. */
-  color: color-mix(in srgb, var(--md-success) 65%, var(--md-text));
+.md-key-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.md-provider-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.md-key-detail {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  color: var(--md-text-muted);
+}
+
+.md-badge {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-text-muted) 14%, transparent);
+  color: var(--md-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .md-badge-first {
@@ -222,32 +216,35 @@
   color: var(--md-accent);
 }
 
-.md-badge-muted {
-  background: color-mix(in srgb, var(--md-text-muted) 14%, transparent);
-  color: var(--md-text-muted);
-}
-
 .md-badge-missing {
   background: color-mix(in srgb, var(--md-danger) 12%, transparent);
   color: var(--md-danger);
 }
 
-.md-remove-btn {
+.md-key-actions {
   flex: none;
-  width: 2.75rem;
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.md-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
   height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-inline-end: -0.6rem;
+  padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--md-radius-sm);
   background: none;
   color: var(--md-text-muted);
   cursor: pointer;
 }
 
-.md-remove-btn svg {
+.md-icon-btn-accent {
+  color: var(--md-accent);
+}
+
+.md-icon-btn svg {
   width: 1.3rem;
   height: 1.3rem;
   fill: none;
@@ -261,79 +258,22 @@
   color: var(--md-danger);
 }
 
-.md-key-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.md-key-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+.md-add-btn {
   min-height: 2.75rem;
-}
-
-.md-add-key {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.md-add-key .md-input {
-  flex: 1;
-}
-
-.md-link-btn {
-  align-self: flex-start;
-  min-height: 2.75rem;
-  border: none;
-  background: none;
-  padding: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--md-accent);
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.md-link-btn:hover {
-  text-decoration: underline;
-}
-
-/* ---- buttons ---- */
-
-.md-add-btn,
-.md-add-more-btn {
-  min-height: 2.75rem;
+  margin-top: 0.25rem;
   padding: 0.55rem 1rem;
-  border: 1.5px solid var(--md-accent);
+  border: none;
   border-radius: var(--md-radius-sm);
+  background: var(--md-accent);
+  color: var(--md-accent-ink);
   font-size: 1rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
 }
 
-.md-add-btn {
-  background: var(--md-accent);
-  color: var(--md-accent-ink);
-}
-
-.md-add-more-btn {
-  background: none;
-  color: var(--md-accent);
-}
-
-.md-add-btn:hover:not(:disabled) {
+.md-add-btn:hover {
   filter: brightness(1.08);
-}
-
-.md-add-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* ---- what few people need, one tap away ---- */

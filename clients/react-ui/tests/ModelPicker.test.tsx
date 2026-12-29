@@ -64,8 +64,9 @@ function render(props: {
   });
 }
 
-const KEY = "k".repeat(39);
-const OTHER_KEY = `${"k".repeat(35)}wxyz`;
+const KEY = `${"k".repeat(35)}1111`;
+const OTHER_KEY = `${"k".repeat(35)}2222`;
+const THIRD_KEY = `${"k".repeat(35)}3333`;
 const URL_BASE = "http://localhost:11434";
 
 function buttonWith(text: string): HTMLButtonElement {
@@ -77,228 +78,178 @@ function buttonWith(text: string): HTMLButtonElement {
 }
 
 const click = (text: string): void => act(() => buttonWith(text).click());
-
-function checkboxOf(provider: string): HTMLInputElement {
-  const label = Array.from(container.querySelectorAll<HTMLLabelElement>(".md-choice")).find((l) =>
-    l.textContent?.startsWith(provider),
-  );
-  const input = label?.querySelector("input");
-  if (!input) throw new Error(`${provider} isn't offered`);
-  return input;
-}
-
-const tick = (provider: string): void => act(() => checkboxOf(provider).click());
-
-function write(ariaLabel: string, value: string): void {
-  const input = container.querySelector<HTMLInputElement>(`input[aria-label="${ariaLabel}"]`);
-  if (!input) throw new Error(`No field "${ariaLabel}"`);
-  act(() => setNativeInputValue(input, value));
-}
+const providerSelect = (): HTMLSelectElement => container.querySelector(".md-key-form select") as HTMLSelectElement;
+const field = (): HTMLInputElement => container.querySelector(".md-key-form input") as HTMLInputElement;
+const choose = (provider: string): void => act(() => selectOption(providerSelect(), provider));
+const paste = (value: string): void => act(() => setNativeInputValue(field(), value));
+const message = (): string | null | undefined => container.querySelector("[role=status]")?.textContent;
+const rows = (): (string | null)[] =>
+  Array.from(container.querySelectorAll(".md-key-row")).map((row) => row.textContent);
 
 const saved = (...providers: AgentConfig["providers"]): AgentConfig => ({ providers, ollamaUrl: URL_BASE });
-const GEMINI = { provider: "gemini", model: "gemini-3.5-flash-lite", apiKeys: [KEY] } as const;
-const GROQ = { provider: "groq", model: "openai/gpt-oss-20b", apiKeys: [KEY] } as const;
-const providerNames = (): (string | null)[] =>
-  Array.from(container.querySelectorAll(".md-provider-name")).map((e) => e.textContent);
+const gemini = (...apiKeys: string[]) => ({ provider: "gemini" as const, model: "gemini-3.5-flash-lite", apiKeys });
+const groq = (...apiKeys: string[]) => ({ provider: "groq" as const, model: "openai/gpt-oss-20b", apiKeys });
+const openai = (...apiKeys: string[]) => ({ provider: "openai" as const, model: "gpt-6-luna", apiKeys });
+const OLLAMA = { provider: "ollama" as const, model: "llama3.2", apiKeys: [] };
 
-describe("ModelPicker — nothing saved yet", () => {
-  it("opens on every provider, the ones with a free key first and none ticked", () => {
+/** Render as an app does: what is reported comes back as the next config. */
+function renderKept(start: AgentConfig): () => AgentConfig {
+  let config = start;
+  const show = (): void =>
+    render({
+      config,
+      onConfigChange: (next) => {
+        config = next;
+        show();
+      },
+    });
+  show();
+  return () => config;
+}
+
+describe("ModelPicker — adding a key", () => {
+  it("offers every provider, the ones with a free key first", () => {
     render({ config: EMPTY_CONFIG, onConfigChange: vi.fn() });
-    expect(providerNames()).toEqual(["Google Gemini", "Groq", "Anthropic Claude", "OpenAI", "Ollama (local)"]);
-    expect(container.querySelectorAll(".md-badge-free")).toHaveLength(2);
-    expect(container.querySelector(".md-choice input:checked")).toBeNull();
-    expect(buttonWith("Save").disabled).toBe(true);
+    expect(Array.from(providerSelect().options).map((o) => o.textContent)).toEqual([
+      "Google Gemini (free key)",
+      "Groq (free key)",
+      "Anthropic Claude",
+      "OpenAI",
+      "Ollama (local) (no key, computer only)",
+    ]);
+    expect(container.querySelector(".md-key-list")).toBeNull();
   });
 
-  it("saves several providers at once, in the order they were ticked", () => {
-    const onConfigChange = vi.fn();
-    render({ config: EMPTY_CONFIG, onConfigChange });
-    tick("Groq");
-    tick("Google Gemini");
-    write("Paste it here (Google Gemini)", ` ${KEY} `);
-    write("Paste it here (Groq)", OTHER_KEY);
-    expect(onConfigChange).not.toHaveBeenCalled();
-    click("Save");
-    expect(onConfigChange).toHaveBeenCalledExactlyOnceWith(
-      saved({ ...GROQ, apiKeys: [OTHER_KEY] }, { ...GEMINI, apiKeys: [KEY] }),
-    );
-  });
-
-  it("links each ticked provider to its own site", () => {
+  it("links to the chosen provider's own site", () => {
     render({ config: EMPTY_CONFIG, onConfigChange: vi.fn() });
-    tick("Groq");
+    choose("groq");
     const link = container.querySelector<HTMLAnchorElement>(".md-help-link");
     expect(link?.href).toBe("https://console.groq.com/keys");
     expect(link?.target).toBe("_blank");
   });
 
-  it("asks for an address instead of a key for Ollama", () => {
-    const onConfigChange = vi.fn();
-    render({ config: EMPTY_CONFIG, onConfigChange });
-    tick("Ollama");
-    write("Its address (Ollama (local))", "http://192.168.1.5:11434");
-    click("Save");
-    expect(onConfigChange).toHaveBeenCalledWith({
-      providers: [{ provider: "ollama", model: "llama3.2", apiKeys: [] }],
-      ollamaUrl: "http://192.168.1.5:11434",
-    });
+  it("takes key after key, several from one provider too, and empties the field each time", () => {
+    const config = renderKept(EMPTY_CONFIG);
+    paste(` ${KEY} `);
+    click("Add");
+    expect(field().value).toBe("");
+    expect(message()).toBe("Google Gemini was added.");
+    paste(OTHER_KEY);
+    click("Add");
+    choose("groq");
+    paste(THIRD_KEY);
+    click("Add");
+    expect(config()).toEqual(saved(gemini(KEY, OTHER_KEY), groq(THIRD_KEY)));
+    expect(rows()).toEqual([
+      "1Google Gemini•••• 1111first",
+      "2Google Gemini•••• 2222backup",
+      "3Groq•••• 3333backup",
+    ]);
+  });
+
+  it("puts a new key beside the provider's others and leaves its model alone", () => {
+    const config = renderKept(saved({ ...gemini(KEY), model: "gemini-3.8-flash" }, groq(THIRD_KEY)));
+    paste(OTHER_KEY);
+    click("Add");
+    expect(config()).toEqual(saved({ ...gemini(KEY, OTHER_KEY), model: "gemini-3.8-flash" }, groq(THIRD_KEY)));
   });
 
   it.each([
-    ["nothing", ""],
-    ["a cut key", "AIza"],
-    ["a key with other text", `my key is ${KEY}`],
-  ])("saves nothing and points at the field when %s was pasted", (_case, value) => {
+    ["nothing", "", "This doesn't look like a whole key."],
+    ["a cut key", "AIza", "This doesn't look like a whole key."],
+    ["a key with other text", `my key is ${KEY}`, "This doesn't look like a whole key."],
+    ["a key that is already there", KEY, "This key is already in the list."],
+  ])("refuses %s and points at the field", (_case, value, text) => {
     const onConfigChange = vi.fn();
-    render({ config: EMPTY_CONFIG, onConfigChange });
-    tick("Google Gemini");
-    tick("Groq");
-    write("Paste it here (Google Gemini)", KEY);
-    if (value) write("Paste it here (Groq)", value);
-    click("Save");
+    render({ config: saved(gemini(KEY)), onConfigChange });
+    if (value) paste(value);
+    click("Add");
     expect(onConfigChange).not.toHaveBeenCalled();
-    expect(container.querySelectorAll("[role=alert]")).toHaveLength(1);
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Paste it here (Groq)");
+    expect(message()).toContain(text);
+    expect(document.activeElement).toBe(field());
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("asks for an address instead of a key for Ollama", () => {
+    const config = renderKept(EMPTY_CONFIG);
+    choose("ollama");
+    expect(field().value).toBe(URL_BASE);
+    paste("http://192.168.1.5:11434");
+    click("Add");
+    expect(config()).toEqual({ providers: [OLLAMA], ollamaUrl: "http://192.168.1.5:11434" });
+    expect(rows()).toEqual(["1Ollama (local)http://192.168.1.5:11434"]);
   });
 
   it.each([
-    ["keeps a whole key when the screen closes before Save", KEY, 1],
-    ["drops a cut key when the screen closes before Save", "AIza", 0],
-  ])("%s", (_case, value, calls) => {
+    ["keeps a whole key when the screen closes before Add", "gemini", KEY, 1],
+    ["drops a cut key when the screen closes before Add", "gemini", "AIza", 0],
+    ["adds no Ollama that was only looked at", "ollama", null, 0],
+  ])("%s", (_case, provider, value, calls) => {
     const onConfigChange = vi.fn();
     render({ config: EMPTY_CONFIG, onConfigChange });
-    tick("Google Gemini");
-    write("Paste it here (Google Gemini)", value);
+    choose(provider);
+    if (value) paste(value);
     act(() => root.render(null));
     expect(onConfigChange).toHaveBeenCalledTimes(calls);
-    if (calls) expect(onConfigChange).toHaveBeenCalledWith(saved(GEMINI));
+    if (calls) expect(onConfigChange).toHaveBeenCalledWith(saved(gemini(KEY)));
   });
 });
 
-describe("ModelPicker — saved providers", () => {
-  it("shows which one is first and which are backups", () => {
-    render({ config: saved(GEMINI, GROQ), onConfigChange: vi.fn() });
-    const cards = Array.from(container.querySelectorAll(".md-provider-card-head")).map((c) => c.textContent);
-    expect(cards).toEqual(["Google Geminifirst", "Groqbackup"]);
+describe("ModelPicker — the saved keys", () => {
+  it("says nothing of an order with a single key", () => {
+    render({ config: saved(gemini(KEY)), onConfigChange: vi.fn() });
+    expect(rows()).toEqual(["1Google Gemini•••• 1111"]);
   });
 
-  it("says nothing of an order with a single provider", () => {
-    render({ config: saved(GEMINI), onConfigChange: vi.fn() });
-    expect(container.querySelector(".md-badge")).toBeNull();
+  it("never writes a whole key on the page", () => {
+    render({ config: saved(gemini(KEY)), onConfigChange: vi.fn() });
+    expect(container.innerHTML).not.toContain(KEY);
   });
 
-  it("makes a backup the first one, keys and models untouched", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI, GROQ), onConfigChange });
-    click("Make Groq the first one");
-    expect(onConfigChange).toHaveBeenCalledWith(saved(GROQ, GEMINI));
+  it.each([
+    ["a key past another of its provider", "Google Gemini •••• 2222", saved(gemini(OTHER_KEY, KEY), groq(THIRD_KEY))],
+    ["a provider with all its keys past the one before", "Groq •••• 3333", saved(groq(THIRD_KEY), gemini(KEY, OTHER_KEY))],
+  ])("moves %s", (_case, entry, expected) => {
+    const config = renderKept(saved(gemini(KEY, OTHER_KEY), groq(THIRD_KEY)));
+    click(`Move ${entry} up`);
+    expect(config()).toEqual(expected);
   });
 
-  it("removes just the provider asked for", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI, GROQ), onConfigChange });
-    click("Remove Google Gemini");
-    expect(onConfigChange).toHaveBeenCalledWith(saved(GROQ));
+  it("moves past a provider that has no key", () => {
+    const config = renderKept(saved(gemini(KEY), openai(), groq(THIRD_KEY)));
+    click("Move Groq •••• 3333 up");
+    expect(config()).toEqual(saved(groq(THIRD_KEY), gemini(KEY), openai()));
   });
 
-  it("adds a provider after the saved ones, offering only the others", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI), onConfigChange });
-    click("+ Add a provider");
-    expect(providerNames()).not.toContain("Google Gemini");
-    tick("Groq");
-    write("Paste it here (Groq)", KEY);
-    click("Save");
-    expect(onConfigChange).toHaveBeenCalledExactlyOnceWith(saved(GEMINI, GROQ));
-    expect(buttonWith("+ Add a provider")).toBeDefined();
-  });
-
-  it("cancelling drops what was pasted", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI), onConfigChange });
-    click("+ Add a provider");
-    tick("Groq");
-    write("Paste it here (Groq)", KEY);
-    click("Cancel");
-    expect(onConfigChange).not.toHaveBeenCalled();
-    expect(providerNames()).toEqual(["Google Gemini"]);
-  });
-
-  it("offers nothing to add once every provider is saved", () => {
-    const ids = ["gemini", "groq", "ollama", "anthropic", "openai"] as const;
-    render({ config: saved(...ids.map((provider) => ({ provider, model: "m", apiKeys: [KEY] }))), onConfigChange: vi.fn() });
-    expect(container.querySelector(".md-add-more-btn")).toBeNull();
+  it("removes one key, and the provider only with its last", () => {
+    const config = renderKept(saved(gemini(KEY, OTHER_KEY), groq(THIRD_KEY)));
+    click("Remove Google Gemini •••• 1111");
+    expect(config()).toEqual(saved(gemini(OTHER_KEY), groq(THIRD_KEY)));
+    click("Remove Google Gemini •••• 2222");
+    expect(config()).toEqual(saved(groq(THIRD_KEY)));
   });
 
   it("marks a provider an older version saved without a key, and counts it out of the order", () => {
-    render({ config: saved({ ...GEMINI, apiKeys: [] }, GROQ), onConfigChange: vi.fn() });
-    expect(container.querySelector(".md-badge-missing")?.textContent).toBe("key missing");
-    expect(container.querySelector(".md-badge-first")).toBeNull();
-    expect(container.querySelector(".md-add-key")).not.toBeNull();
-  });
-});
-
-describe("ModelPicker — model and extra keys", () => {
-  const open = (): void => click("Model and extra keys");
-
-  it("keeps them folded away at first", () => {
-    render({ config: saved(GEMINI), onConfigChange: vi.fn() });
-    expect(container.querySelector("select")).toBeNull();
-    open();
-    expect((document.getElementById("md-model-gemini") as HTMLSelectElement).value).toBe(GEMINI.model);
+    render({ config: saved(openai(), groq(KEY)), onConfigChange: vi.fn() });
+    expect(rows()).toEqual(["–OpenAIkey missing", "1Groq•••• 1111"]);
   });
 
-  it("changing the model keeps the key", () => {
+  it("changing a folded-away model keeps the keys", () => {
     const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI), onConfigChange });
-    open();
+    render({ config: saved(gemini(KEY, OTHER_KEY), groq(THIRD_KEY)), onConfigChange });
+    expect(document.getElementById("md-model-gemini")).toBeNull();
+    click("Choose a model");
     act(() => selectOption(document.getElementById("md-model-gemini") as HTMLSelectElement, "gemini-3.8-flash"));
-    expect(onConfigChange).toHaveBeenCalledWith(saved({ ...GEMINI, model: "gemini-3.8-flash" }));
-  });
-
-  it("adds a pooled key after the saved one, and refuses a cut one", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved(GEMINI), onConfigChange });
-    open();
-    const input = container.querySelector(".md-add-key input") as HTMLInputElement;
-    act(() => setNativeInputValue(input, "AIza"));
-    click("Add");
-    expect(onConfigChange).not.toHaveBeenCalled();
-    act(() => setNativeInputValue(input, OTHER_KEY));
-    click("Add");
-    expect(onConfigChange).toHaveBeenCalledWith(saved({ ...GEMINI, apiKeys: [KEY, OTHER_KEY] }));
-  });
-
-  it("removes one of several keys, showing no more than its end", () => {
-    const onConfigChange = vi.fn();
-    render({ config: saved({ ...GEMINI, apiKeys: [KEY, OTHER_KEY] }), onConfigChange });
-    open();
-    expect(container.innerHTML).not.toContain(OTHER_KEY);
-    click("Remove the Google Gemini key ••••wxyz");
-    expect(onConfigChange).toHaveBeenCalledWith(saved(GEMINI));
-  });
-
-  it("offers no way to remove the only key but removing the provider", () => {
-    render({ config: saved(GEMINI), onConfigChange: vi.fn() });
-    open();
-    expect(container.querySelector(".md-key-row")).not.toBeNull();
-    expect(container.querySelector(".md-key-row button")).toBeNull();
-  });
-
-  it("editing Ollama's address updates config.ollamaUrl, not a provider entry", () => {
-    const onConfigChange = vi.fn();
-    const config = saved({ provider: "ollama", model: "llama3.2", apiKeys: [] });
-    render({ config, onConfigChange });
-    click("Model and address");
-    act(() => setNativeInputValue(document.getElementById("md-ollama-url") as HTMLInputElement, "http://example.com:11434"));
-    expect(onConfigChange).toHaveBeenCalledWith({ ...config, ollamaUrl: "http://example.com:11434" });
+    expect(onConfigChange).toHaveBeenCalledWith(
+      saved({ ...gemini(KEY, OTHER_KEY), model: "gemini-3.8-flash" }, groq(THIRD_KEY)),
+    );
   });
 });
 
 describe("ModelPicker — never navigates", () => {
   it("clicking every rendered button never calls window.open", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    render({ config: saved({ ...GEMINI, apiKeys: [KEY, OTHER_KEY] }, GROQ), onConfigChange: vi.fn(), externalChatFavorite: "claude" });
+    render({ config: saved(gemini(KEY, OTHER_KEY), groq(THIRD_KEY)), onConfigChange: vi.fn(), externalChatFavorite: "claude" });
     for (const button of Array.from(container.querySelectorAll("button"))) act(() => button.click());
     expect(open).not.toHaveBeenCalled();
   });
@@ -379,7 +330,7 @@ describe("ModelPicker — locale", () => {
   it("renders Hebrew labels and sets dir=rtl when locale is he", () => {
     render({ config: EMPTY_CONFIG, onConfigChange: vi.fn(), locale: "he" });
     expect(container.querySelector(".md-picker")?.getAttribute("dir")).toBe("rtl");
-    expect(container.querySelector(".md-choices legend")?.textContent).toBe("1. בוחרים שירות, אחד או כמה");
+    expect(container.querySelector(".md-step")?.textContent).toBe("1. בוחרים שירות");
   });
 
   it("keeps provider names in English regardless of locale", () => {
@@ -394,7 +345,7 @@ describe("ModelPicker — locale", () => {
 
 describe("ModelPicker — live model list", () => {
   const originalFetch = globalThis.fetch;
-  const gemini = (apiKeys: string[], model = "gemini-2.0-flash"): AgentConfig => ({
+  const geminiConfig = (apiKeys: string[], model = "gemini-2.0-flash"): AgentConfig => ({
     providers: [{ provider: "gemini", model, apiKeys }],
     ollamaUrl: "",
   });
@@ -414,8 +365,8 @@ describe("ModelPicker — live model list", () => {
       ),
     );
 
-    render({ config: gemini([KEY]), onConfigChange: vi.fn() });
-    click("Model and extra keys");
+    render({ config: geminiConfig([KEY]), onConfigChange: vi.fn() });
+    click("Choose a model");
     await settle();
 
     expect(options()).toEqual(["gemini-2.0-flash", "gemini-9-flash"]);
@@ -428,8 +379,8 @@ describe("ModelPicker — live model list", () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
     globalThis.fetch = fetchMock;
 
-    render({ config: gemini(apiKeys, "gemini-3.5-flash-lite"), onConfigChange: vi.fn() });
-    click("Model and extra keys");
+    render({ config: geminiConfig(apiKeys, "gemini-3.5-flash-lite"), onConfigChange: vi.fn() });
+    click("Choose a model");
     await settle();
 
     expect(fetchMock).toHaveBeenCalledTimes(requests);
@@ -440,7 +391,7 @@ describe("ModelPicker — live model list", () => {
     const fetchMock = vi.fn(async () => new Response("{}"));
     globalThis.fetch = fetchMock;
 
-    render({ config: gemini([KEY]), onConfigChange: vi.fn() });
+    render({ config: geminiConfig([KEY]), onConfigChange: vi.fn() });
     await settle();
 
     expect(fetchMock).not.toHaveBeenCalled();

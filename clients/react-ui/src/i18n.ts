@@ -12,34 +12,29 @@ export const RTL_LOCALES: readonly Locale[] = ["he"];
 
 export interface ModelPickerStrings {
   intro: string;
-  /** The steps number themselves: this one opens with "1.", the next two get theirs beside each provider. */
+  addHeading: string;
   chooseStep: string;
   openSiteStep: string;
   pasteStep: string;
   installStep: string;
   addressStep: string;
-  freeKeyBadge: string;
-  noKeyBadge: string;
+  freeKey: string;
+  noKey: string;
+  add: string;
+  added: (providerName: string) => string;
   incompleteKey: string;
-  save: string;
-  cancel: string;
+  missingAddress: string;
+  knownKey: string;
+  severalHint: string;
   savedHeading: string;
   firstBadge: string;
   backupBadge: string;
   missingKeyBadge: string;
-  makeFirst: string;
-  makeFirstLabel: (providerName: string) => string;
+  /** `entry` is a provider's name with the end of the key. */
+  moveUpLabel: (entry: string) => string;
+  removeLabel: (entry: string) => string;
   fallbackHint: string;
-  details: string;
-  localDetails: string;
-  modelLabel: string;
-  urlLabel: (providerName: string) => string;
-  apiKeyLabel: (providerName: string, count: number) => string;
-  addKey: string;
-  removeKey: string;
-  removeProviderLabel: (providerName: string) => string;
-  removeKeyLabel: (providerName: string, maskedKey: string) => string;
-  addProviderButton: string;
+  models: string;
   favoriteWithoutKey: string;
   favoriteSummary: (chatName: string) => string;
   favoriteGroupAriaLabel: string;
@@ -77,33 +72,28 @@ export const STRINGS: Record<Locale, Strings> = {
   en: {
     picker: {
       intro: "To turn the AI on you need a key: a personal code that an AI provider gives you.",
-      chooseStep: "1. Choose a provider, one or more",
+      addHeading: "Add a key",
+      chooseStep: "Choose a provider",
       openSiteStep: "Open the site and create a key",
       pasteStep: "Paste it here",
       installStep: "Install Ollama on this computer",
       addressStep: "Its address",
-      freeKeyBadge: "free key",
-      noKeyBadge: "no key, computer only",
-      incompleteKey: "This doesn't look like a whole key. Copy all of it from the provider's site, or untick the provider.",
-      save: "Save",
-      cancel: "Cancel",
-      savedHeading: "Your AI providers",
+      freeKey: "free key",
+      noKey: "no key, computer only",
+      add: "Add",
+      added: (name) => `${name} was added.`,
+      incompleteKey: "This doesn't look like a whole key. Copy all of it from the provider's site.",
+      missingAddress: "Type the address Ollama runs at.",
+      knownKey: "This key is already in the list.",
+      severalHint: "You can add several keys, also from the same provider.",
+      savedHeading: "Your keys",
       firstBadge: "first",
       backupBadge: "backup",
       missingKeyBadge: "key missing",
-      makeFirst: "Make it first",
-      makeFirstLabel: (name) => `Make ${name} the first one`,
-      fallbackHint: "If the first one is busy or fails, a backup takes over by itself.",
-      details: "Model and extra keys",
-      localDetails: "Model and address",
-      modelLabel: "Model",
-      urlLabel: (name) => `${name} URL`,
-      apiKeyLabel: (name, count) => `${name} API key${count > 1 ? "s" : ""}`,
-      addKey: "Add",
-      removeKey: "Remove",
-      removeProviderLabel: (name) => `Remove ${name}`,
-      removeKeyLabel: (name, key) => `Remove the ${name} key ${key}`,
-      addProviderButton: "+ Add a provider",
+      moveUpLabel: (entry) => `Move ${entry} up`,
+      removeLabel: (entry) => `Remove ${entry}`,
+      fallbackHint: "If a key is busy or fails, the next one takes over by itself.",
+      models: "Choose a model",
       favoriteWithoutKey: "No key? Use a free AI chat",
       favoriteSummary: (name) => `Favorite free chat: ${name}`,
       favoriteGroupAriaLabel: "Favorite free AI app",
@@ -130,34 +120,28 @@ export const STRINGS: Record<Locale, Strings> = {
   fr: {
     picker: {
       intro: "Pour activer l'IA, il faut une clé : un code personnel fourni par un service d'IA.",
-      chooseStep: "1. Choisissez un ou plusieurs fournisseurs",
+      addHeading: "Ajouter une clé",
+      chooseStep: "Choisissez un fournisseur",
       openSiteStep: "Ouvrez le site et créez une clé",
       pasteStep: "Collez-la ici",
       installStep: "Installez Ollama sur cet ordinateur",
       addressStep: "Son adresse",
-      freeKeyBadge: "clé gratuite",
-      noKeyBadge: "sans clé, sur ordinateur",
-      incompleteKey:
-        "Cela ne ressemble pas à une clé entière. Copiez-la en entier depuis le site du fournisseur, ou décochez-le.",
-      save: "Enregistrer",
-      cancel: "Annuler",
-      savedHeading: "Vos fournisseurs d'IA",
-      firstBadge: "premier",
+      freeKey: "clé gratuite",
+      noKey: "sans clé, sur ordinateur",
+      add: "Ajouter",
+      added: (name) => `${name} : ajouté.`,
+      incompleteKey: "Cela ne ressemble pas à une clé entière. Copiez-la en entier depuis le site du fournisseur.",
+      missingAddress: "Indiquez l'adresse d'Ollama.",
+      knownKey: "Cette clé est déjà dans la liste.",
+      severalHint: "Vous pouvez ajouter plusieurs clés, même du même fournisseur.",
+      savedHeading: "Vos clés",
+      firstBadge: "première",
       backupBadge: "secours",
       missingKeyBadge: "clé manquante",
-      makeFirst: "Mettre en premier",
-      makeFirstLabel: (name) => `Mettre ${name} en premier`,
-      fallbackHint: "Si le premier est saturé ou échoue, un autre prend le relais automatiquement.",
-      details: "Modèle et clés supplémentaires",
-      localDetails: "Modèle et adresse",
-      modelLabel: "Modèle",
-      urlLabel: (name) => `URL ${name}`,
-      apiKeyLabel: (name, count) => `Clé${count > 1 ? "s" : ""} API ${name}`,
-      addKey: "Ajouter",
-      removeKey: "Supprimer",
-      removeProviderLabel: (name) => `Supprimer ${name}`,
-      removeKeyLabel: (name, key) => `Supprimer la clé ${name} ${key}`,
-      addProviderButton: "+ Ajouter un fournisseur",
+      moveUpLabel: (entry) => `Monter ${entry}`,
+      removeLabel: (entry) => `Supprimer ${entry}`,
+      fallbackHint: "Si une clé est saturée ou échoue, la suivante prend le relais automatiquement.",
+      models: "Choisir un modèle",
       favoriteWithoutKey: "Pas de clé ? Utilisez un chat IA gratuit",
       favoriteSummary: (name) => `Chat gratuit favori : ${name}`,
       favoriteGroupAriaLabel: "Application IA gratuite favorite",
@@ -185,33 +169,28 @@ export const STRINGS: Record<Locale, Strings> = {
   he: {
     picker: {
       intro: "כדי להפעיל את ה-AI צריך מפתח: קוד אישי ששירות AI נותן לך.",
-      chooseStep: "1. בוחרים שירות, אחד או כמה",
+      addHeading: "הוספת מפתח",
+      chooseStep: "בוחרים שירות",
       openSiteStep: "פותחים את האתר ויוצרים מפתח",
       pasteStep: "מדביקים אותו כאן",
       installStep: "מתקינים את Ollama במחשב הזה",
       addressStep: "הכתובת שלו",
-      freeKeyBadge: "יש חינם",
-      noKeyBadge: "בלי מפתח, רק במחשב",
-      incompleteKey: "זה לא נראה כמו מפתח שלם. מעתיקים את כולו מהאתר של השירות, או מסירים את הסימון.",
-      save: "שמירה",
-      cancel: "ביטול",
-      savedHeading: "השירותים שלך",
+      freeKey: "יש חינם",
+      noKey: "בלי מפתח, רק במחשב",
+      add: "הוספה",
+      added: (name) => `${name} נוסף לרשימה.`,
+      incompleteKey: "זה לא נראה כמו מפתח שלם. מעתיקים את כולו מהאתר של השירות.",
+      missingAddress: "כותבים את הכתובת של Ollama.",
+      knownKey: "המפתח הזה כבר ברשימה.",
+      severalHint: "אפשר להוסיף כמה מפתחות, גם כמה מאותו שירות.",
+      savedHeading: "המפתחות שלך",
       firstBadge: "ראשון",
       backupBadge: "גיבוי",
       missingKeyBadge: "חסר מפתח",
-      makeFirst: "להפוך לראשון",
-      makeFirstLabel: (name) => `להפוך את ${name} לראשון`,
-      fallbackHint: "אם הראשון עמוס או נכשל, עוברים לבד לגיבוי.",
-      details: "מודל ומפתחות נוספים",
-      localDetails: "מודל וכתובת",
-      modelLabel: "מודל",
-      urlLabel: (name) => `כתובת URL של ${name}`,
-      apiKeyLabel: (name, count) => `מפתח${count > 1 ? "ות" : ""} API של ${name}`,
-      addKey: "הוספה",
-      removeKey: "הסרה",
-      removeProviderLabel: (name) => `הסרת ${name}`,
-      removeKeyLabel: (name, key) => `הסרת המפתח ${key} של ${name}`,
-      addProviderButton: "+ הוספת שירות",
+      moveUpLabel: (entry) => `להעלות את ${entry}`,
+      removeLabel: (entry) => `למחוק את ${entry}`,
+      fallbackHint: "אם מפתח עמוס או נכשל, עוברים לבד לבא אחריו.",
+      models: "בחירת מודל",
       favoriteWithoutKey: "אין לי מפתח, להמשיך עם צ'אט חינמי",
       favoriteSummary: (name) => `צ'אט חינמי מועדף: ${name}`,
       favoriteGroupAriaLabel: "אפליקציית AI חינמית מועדפת",
