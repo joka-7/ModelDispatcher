@@ -27,27 +27,84 @@
 
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
   max-width: 30rem;
   font-family: inherit;
   color: var(--md-text);
 }
 
-.md-lead {
+.md-lead,
+.md-heading {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--md-text-muted);
   line-height: 1.5;
 }
 
-.md-empty-state {
-  margin: 0;
-  padding: 0.9rem 1rem;
-  border: 1px dashed var(--md-border);
-  border-radius: var(--md-radius);
+.md-lead {
+  font-size: 0.95rem;
   color: var(--md-text-muted);
-  font-size: 0.85rem;
-  text-align: center;
+}
+
+.md-heading {
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* ---- the first screen: tick, open the site, paste, save ---- */
+
+.md-setup,
+.md-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.md-choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* A legend isn't a flex item, so the gap doesn't reach it. */
+.md-choices .md-heading {
+  margin-bottom: 0.75rem;
+}
+
+.md-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+.md-choice input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  accent-color: var(--md-accent);
+}
+
+.md-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+
+.md-step {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.md-error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--md-danger);
 }
 
 .md-field {
@@ -57,156 +114,186 @@
 }
 
 .md-field label {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--md-text-muted);
 }
 
 .md-select,
 .md-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--md-border);
   border-radius: var(--md-radius-sm);
-  font-size: 0.92rem;
+  /* Under 16px, an iPhone zooms the page in on focus. */
+  font-size: 1rem;
   font-family: inherit;
   color: var(--md-text);
   background: var(--md-surface);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
+.md-input[aria-invalid="true"] {
+  border-color: var(--md-danger);
+}
+
 .md-select:focus-visible,
 .md-input:focus-visible,
+.md-choice input:focus-visible,
+.md-disclosure-btn:focus-visible,
 .md-help-link:focus-visible,
 .md-glossary-link:focus-visible,
 .md-remove-btn:focus-visible,
 .md-link-btn:focus-visible,
 .md-add-btn:focus-visible,
+.md-add-more-btn:focus-visible,
 .md-ask-externally-btn:focus-visible,
 .md-favorite-option input:focus-visible {
-  outline: none;
-  border-color: var(--md-accent);
-  box-shadow: 0 0 0 3px var(--md-accent-soft);
+  outline: 2px solid var(--md-accent);
+  outline-offset: 2px;
 }
 
 .md-help-link,
 .md-glossary-link {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
   color: var(--md-accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   width: fit-content;
   border-radius: var(--md-radius-sm);
 }
 
-.md-help-link:hover,
-.md-glossary-link:hover {
-  text-decoration: underline;
+.md-glossary-link {
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
-/* ---- one configured provider ---- */
+/* ---- one provider, ticked or saved ---- */
 
 .md-provider-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem 1rem;
+  padding: 0.25rem 0.9rem;
   border: 1px solid var(--md-border);
   border-radius: var(--md-radius);
   background: var(--md-surface-muted);
 }
 
+.md-provider-card-on {
+  border-color: var(--md-accent);
+  box-shadow: 0 0 0 1px var(--md-accent);
+}
+
 .md-provider-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+
+.md-provider-card-head .md-remove-btn {
+  margin-inline-start: auto;
 }
 
 .md-provider-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
 .md-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 0.1rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.1rem 0.6rem;
   border-radius: 999px;
 }
 
 .md-badge-free {
   background: color-mix(in srgb, var(--md-success) 14%, transparent);
-  color: var(--md-success);
+  /* The green alone is too pale to read on its own tint. */
+  color: color-mix(in srgb, var(--md-success) 65%, var(--md-text));
 }
 
-.md-badge-nokey {
+.md-badge-first {
   background: var(--md-accent-soft);
   color: var(--md-accent);
 }
 
-.md-remove-btn {
-  flex: none;
-  width: 1.6rem;
-  height: 1.6rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--md-border);
-  border-radius: 999px;
-  background: var(--md-surface);
+.md-badge-muted {
+  background: color-mix(in srgb, var(--md-text-muted) 14%, transparent);
   color: var(--md-text-muted);
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
 }
 
-.md-remove-btn:hover {
-  border-color: var(--md-danger);
+.md-badge-missing {
+  background: color-mix(in srgb, var(--md-danger) 12%, transparent);
   color: var(--md-danger);
 }
 
-.md-remove-btn-small {
-  width: 1.4rem;
-  height: 1.4rem;
-  font-size: 0.85rem;
+.md-remove-btn {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: -0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--md-text-muted);
+  cursor: pointer;
+}
+
+.md-remove-btn svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.md-remove-btn:hover {
+  color: var(--md-danger);
 }
 
 .md-key-list {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .md-key-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-}
-
-.md-key-row .md-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.md-key-actions {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+
+.md-add-key {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.md-add-key .md-input {
+  flex: 1;
 }
 
 .md-link-btn {
+  align-self: flex-start;
+  min-height: 2.75rem;
   border: none;
   background: none;
   padding: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
   color: var(--md-accent);
   cursor: pointer;
   font-family: inherit;
@@ -216,30 +303,28 @@
   text-decoration: underline;
 }
 
-/* ---- add a provider ---- */
+/* ---- buttons ---- */
 
-.md-add-provider {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.md-add-provider .md-select {
-  flex: 1;
-  min-width: 0;
+.md-add-btn,
+.md-add-more-btn {
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border: 1.5px solid var(--md-accent);
+  border-radius: var(--md-radius-sm);
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .md-add-btn {
-  flex: none;
-  padding: 0.55rem 0.9rem;
-  border: none;
-  border-radius: var(--md-radius-sm);
   background: var(--md-accent);
   color: var(--md-accent-ink);
-  font-size: 0.85rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
+}
+
+.md-add-more-btn {
+  background: none;
+  color: var(--md-accent);
 }
 
 .md-add-btn:hover:not(:disabled) {
@@ -251,40 +336,79 @@
   cursor: not-allowed;
 }
 
+/* ---- what few people need, one tap away ---- */
+
+.md-disclosure-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--md-text-muted);
+  font-size: 0.95rem;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.md-chevron {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: 0 0.25rem 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.md-disclosure-btn[aria-expanded="true"] .md-chevron {
+  margin-bottom: -0.25rem;
+  transform: rotate(-135deg);
+}
+
+.md-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.md-picker > .md-disclosure {
+  padding: 0 0.9rem;
+  border: 1px solid var(--md-border);
+  border-radius: var(--md-radius);
+}
+
 /* ---- favorite free AI app (saved preference, never navigates) ---- */
 
 .md-favorite {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px dashed var(--md-border);
-  border-radius: var(--md-radius);
-}
-
-.md-favorite-lead {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
 }
 
 .md-favorite-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.1rem;
+  gap: 0 1.1rem;
 }
 
 .md-favorite-option {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.85rem;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
 .md-favorite-hint {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.85rem;
   color: var(--md-text-muted);
 }
 

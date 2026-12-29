@@ -1,11 +1,9 @@
 /**
  * Translations for the UI chrome `ModelPicker` and `AskExternallyButton`
  * render — labels, buttons, hints, aria-labels. Provider names (e.g.
- * "Google Gemini") and their `infoText`/`infoUrl` come from
- * `modeldispatcher-browser-agent`'s registry and stay in English in every
- * locale, the same way the ai-glossary page keeps "Gemini"/"GPT"/"Claude"
- * untranslated: they're product names and provider-hosted external links,
- * not UI copy.
+ * "Google Gemini") come from `modeldispatcher-browser-agent`'s registry and
+ * stay in English in every locale, the same way the ai-glossary page keeps
+ * "Gemini"/"GPT"/"Claude" untranslated: they're product names, not UI copy.
  */
 
 export type Locale = "en" | "fr" | "he";
@@ -14,20 +12,37 @@ export const RTL_LOCALES: readonly Locale[] = ["he"];
 
 export interface ModelPickerStrings {
   intro: string;
-  emptyState: string;
+  /** The steps number themselves: this one opens with "1.", the next two get theirs beside each provider. */
+  chooseStep: string;
+  openSiteStep: string;
+  pasteStep: string;
+  installStep: string;
+  addressStep: string;
+  freeKeyBadge: string;
+  noKeyBadge: string;
+  incompleteKey: string;
+  save: string;
+  cancel: string;
+  savedHeading: string;
+  firstBadge: string;
+  backupBadge: string;
+  missingKeyBadge: string;
+  makeFirst: string;
+  makeFirstLabel: (providerName: string) => string;
+  fallbackHint: string;
+  details: string;
+  localDetails: string;
   modelLabel: string;
   urlLabel: (providerName: string) => string;
   apiKeyLabel: (providerName: string, count: number) => string;
   addKey: string;
-  addAnotherKey: string;
+  removeKey: string;
   removeProviderLabel: (providerName: string) => string;
-  removeKeyLabel: (providerName: string) => string;
-  chooseProviderPlaceholder: string;
-  chooseProviderAriaLabel: string;
-  freeSuffix: string;
+  removeKeyLabel: (providerName: string, maskedKey: string) => string;
   addProviderButton: string;
+  favoriteWithoutKey: string;
+  favoriteSummary: (chatName: string) => string;
   favoriteGroupAriaLabel: string;
-  favoriteLead: string;
   favoriteNone: string;
   favoriteHint: string;
   glossaryLinkText: string;
@@ -61,24 +76,39 @@ export interface Strings {
 export const STRINGS: Record<Locale, Strings> = {
   en: {
     picker: {
-      intro:
-        "Add one or more providers below — they're tried in order, with automatic fallback if one runs out or fails.",
-      emptyState: "No providers added yet — add one below to get started.",
+      intro: "To turn the AI on you need a key: a personal code that an AI provider gives you.",
+      chooseStep: "1. Choose a provider, one or more",
+      openSiteStep: "Open the site and create a key",
+      pasteStep: "Paste it here",
+      installStep: "Install Ollama on this computer",
+      addressStep: "Its address",
+      freeKeyBadge: "free key",
+      noKeyBadge: "no key, computer only",
+      incompleteKey: "This doesn't look like a whole key. Copy all of it from the provider's site, or untick the provider.",
+      save: "Save",
+      cancel: "Cancel",
+      savedHeading: "Your AI providers",
+      firstBadge: "first",
+      backupBadge: "backup",
+      missingKeyBadge: "key missing",
+      makeFirst: "Make it first",
+      makeFirstLabel: (name) => `Make ${name} the first one`,
+      fallbackHint: "If the first one is busy or fails, a backup takes over by itself.",
+      details: "Model and extra keys",
+      localDetails: "Model and address",
       modelLabel: "Model",
       urlLabel: (name) => `${name} URL`,
       apiKeyLabel: (name, count) => `${name} API key${count > 1 ? "s" : ""}`,
-      addKey: "+ Add a key",
-      addAnotherKey: "+ Add another key",
+      addKey: "Add",
+      removeKey: "Remove",
       removeProviderLabel: (name) => `Remove ${name}`,
-      removeKeyLabel: (name) => `Remove this ${name} key`,
-      chooseProviderPlaceholder: "Choose a provider…",
-      chooseProviderAriaLabel: "Choose a provider to add",
-      freeSuffix: " (free)",
-      addProviderButton: "+ Add provider",
+      removeKeyLabel: (name, key) => `Remove the ${name} key ${key}`,
+      addProviderButton: "+ Add a provider",
+      favoriteWithoutKey: "No key? Use a free AI chat",
+      favoriteSummary: (name) => `Favorite free chat: ${name}`,
       favoriteGroupAriaLabel: "Favorite free AI app",
-      favoriteLead: "Or save a favorite free AI app for later:",
       favoriteNone: "None",
-      favoriteHint: "Just a saved preference — picking one here never opens anything.",
+      favoriteHint: "Just a saved preference. Picking one here never opens anything.",
       glossaryLinkText: "New to AI agents? What's a prompt, model, or API key?",
     },
     askExternally: {
@@ -99,24 +129,40 @@ export const STRINGS: Record<Locale, Strings> = {
   },
   fr: {
     picker: {
-      intro:
-        "Ajoutez un ou plusieurs fournisseurs ci-dessous — ils sont essayés dans l'ordre, avec un repli automatique si l'un est épuisé ou échoue.",
-      emptyState: "Aucun fournisseur ajouté pour l'instant — ajoutez-en un ci-dessous pour commencer.",
+      intro: "Pour activer l'IA, il faut une clé : un code personnel fourni par un service d'IA.",
+      chooseStep: "1. Choisissez un ou plusieurs fournisseurs",
+      openSiteStep: "Ouvrez le site et créez une clé",
+      pasteStep: "Collez-la ici",
+      installStep: "Installez Ollama sur cet ordinateur",
+      addressStep: "Son adresse",
+      freeKeyBadge: "clé gratuite",
+      noKeyBadge: "sans clé, sur ordinateur",
+      incompleteKey:
+        "Cela ne ressemble pas à une clé entière. Copiez-la en entier depuis le site du fournisseur, ou décochez-le.",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      savedHeading: "Vos fournisseurs d'IA",
+      firstBadge: "premier",
+      backupBadge: "secours",
+      missingKeyBadge: "clé manquante",
+      makeFirst: "Mettre en premier",
+      makeFirstLabel: (name) => `Mettre ${name} en premier`,
+      fallbackHint: "Si le premier est saturé ou échoue, un autre prend le relais automatiquement.",
+      details: "Modèle et clés supplémentaires",
+      localDetails: "Modèle et adresse",
       modelLabel: "Modèle",
       urlLabel: (name) => `URL ${name}`,
       apiKeyLabel: (name, count) => `Clé${count > 1 ? "s" : ""} API ${name}`,
-      addKey: "+ Ajouter une clé",
-      addAnotherKey: "+ Ajouter une autre clé",
+      addKey: "Ajouter",
+      removeKey: "Supprimer",
       removeProviderLabel: (name) => `Supprimer ${name}`,
-      removeKeyLabel: (name) => `Supprimer cette clé ${name}`,
-      chooseProviderPlaceholder: "Choisissez un fournisseur…",
-      chooseProviderAriaLabel: "Choisir un fournisseur à ajouter",
-      freeSuffix: " (gratuit)",
+      removeKeyLabel: (name, key) => `Supprimer la clé ${name} ${key}`,
       addProviderButton: "+ Ajouter un fournisseur",
+      favoriteWithoutKey: "Pas de clé ? Utilisez un chat IA gratuit",
+      favoriteSummary: (name) => `Chat gratuit favori : ${name}`,
       favoriteGroupAriaLabel: "Application IA gratuite favorite",
-      favoriteLead: "Ou enregistrez une application IA gratuite favorite pour plus tard :",
       favoriteNone: "Aucune",
-      favoriteHint: "Juste une préférence enregistrée — en choisir une ici n'ouvre jamais rien.",
+      favoriteHint: "Juste une préférence enregistrée. En choisir une ici n'ouvre jamais rien.",
       glossaryLinkText: "Nouveau dans les agents IA ? Qu'est-ce qu'un prompt, un modèle ou une clé API ?",
     },
     askExternally: {
@@ -138,23 +184,39 @@ export const STRINGS: Record<Locale, Strings> = {
   },
   he: {
     picker: {
-      intro: "הוסיפו ספק אחד או יותר למטה — הם ינוסו לפי הסדר, עם מעבר אוטומטי לחלופה אם אחד נכשל או נגמר.",
-      emptyState: "עדיין לא נוספו ספקים — הוסיפו אחד למטה כדי להתחיל.",
+      intro: "כדי להפעיל את ה-AI צריך מפתח: קוד אישי ששירות AI נותן לך.",
+      chooseStep: "1. בוחרים שירות, אחד או כמה",
+      openSiteStep: "פותחים את האתר ויוצרים מפתח",
+      pasteStep: "מדביקים אותו כאן",
+      installStep: "מתקינים את Ollama במחשב הזה",
+      addressStep: "הכתובת שלו",
+      freeKeyBadge: "יש חינם",
+      noKeyBadge: "בלי מפתח, רק במחשב",
+      incompleteKey: "זה לא נראה כמו מפתח שלם. מעתיקים את כולו מהאתר של השירות, או מסירים את הסימון.",
+      save: "שמירה",
+      cancel: "ביטול",
+      savedHeading: "השירותים שלך",
+      firstBadge: "ראשון",
+      backupBadge: "גיבוי",
+      missingKeyBadge: "חסר מפתח",
+      makeFirst: "להפוך לראשון",
+      makeFirstLabel: (name) => `להפוך את ${name} לראשון`,
+      fallbackHint: "אם הראשון עמוס או נכשל, עוברים לבד לגיבוי.",
+      details: "מודל ומפתחות נוספים",
+      localDetails: "מודל וכתובת",
       modelLabel: "מודל",
       urlLabel: (name) => `כתובת URL של ${name}`,
       apiKeyLabel: (name, count) => `מפתח${count > 1 ? "ות" : ""} API של ${name}`,
-      addKey: "+ הוספת מפתח",
-      addAnotherKey: "+ הוספת מפתח נוסף",
+      addKey: "הוספה",
+      removeKey: "הסרה",
       removeProviderLabel: (name) => `הסרת ${name}`,
-      removeKeyLabel: (name) => `הסרת מפתח ${name} זה`,
-      chooseProviderPlaceholder: "בחרו ספק…",
-      chooseProviderAriaLabel: "בחירת ספק להוספה",
-      freeSuffix: " (חינם)",
-      addProviderButton: "+ הוספת ספק",
+      removeKeyLabel: (name, key) => `הסרת המפתח ${key} של ${name}`,
+      addProviderButton: "+ הוספת שירות",
+      favoriteWithoutKey: "אין לי מפתח, להמשיך עם צ'אט חינמי",
+      favoriteSummary: (name) => `צ'אט חינמי מועדף: ${name}`,
       favoriteGroupAriaLabel: "אפליקציית AI חינמית מועדפת",
-      favoriteLead: "או שמרו אפליקציית AI חינמית מועדפת לשימוש מאוחר יותר:",
       favoriteNone: "ללא",
-      favoriteHint: "רק העדפה שמורה — בחירה כאן לעולם לא פותחת שום דבר.",
+      favoriteHint: "רק העדפה שמורה. בחירה כאן לא פותחת שום דבר.",
       glossaryLinkText: "חדשים בעולם סוכני ה-AI? מה זה פרומפט, מודל או מפתח API?",
     },
     askExternally: {

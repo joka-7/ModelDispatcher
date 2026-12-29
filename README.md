@@ -53,11 +53,11 @@ required.
 
 Building the settings screen for that in React? See
 [`clients/react-ui`](./clients/react-ui)
-(`modeldispatcher-react-ui`) for `<ModelPicker>` — add one or more
-providers, a model picked from a curated list per provider, pooled API keys,
-saving a favorite free AI app, and a link to the interactive
-[`docs/ai-glossary.html`](./docs/ai-glossary.html) for first-time users, with
-nothing in it that navigates — plus `<AskExternallyButton>`, the separate
+(`modeldispatcher-react-ui`) for `<ModelPicker>` — tick one or
+more providers, open each one's site for a key, paste it; then the order they
+are asked in, and models and extra pooled keys folded away. It also saves a
+favorite free AI app and links to the interactive
+[`docs/ai-glossary.html`](./docs/ai-glossary.html) for first-time users — plus `<AskExternallyButton>`, the separate
 action that actually opens that favorite from wherever the user is asking a
 question, and `<PasteExternalReply>` for apps that need the answer back in
 a specific structure (parsing it is the app's own job — this just captures
@@ -186,9 +186,14 @@ ModelDispatcher/
 │   │   ├── src/
 │   │   │   ├── AskExternallyButton.tsx
 │   │   │   ├── ConversationIntro.tsx
+│   │   │   ├── Disclosure.tsx
 │   │   │   ├── ModelPicker.tsx
+│   │   │   ├── ModelSelect.tsx
 │   │   │   ├── NoProviderPrompt.tsx
 │   │   │   ├── PasteExternalReply.tsx
+│   │   │   ├── ProviderCard.tsx
+│   │   │   ├── ProviderSetup.tsx
+│   │   │   ├── config.ts
 │   │   │   ├── i18n.ts
 │   │   │   ├── index.ts
 │   │   │   └── styles.css

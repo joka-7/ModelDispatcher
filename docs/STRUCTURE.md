@@ -6,7 +6,7 @@ to refresh it, and never edit between the markers by hand.
 
 <!-- BEGIN GENERATED TREE (depth=all entries=all) -->
 ```text
-ModelDispatcher/
+modeldispatcher/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug.yml
@@ -71,9 +71,14 @@ ModelDispatcher/
 │   │   ├── src/
 │   │   │   ├── AskExternallyButton.tsx
 │   │   │   ├── ConversationIntro.tsx
+│   │   │   ├── Disclosure.tsx
 │   │   │   ├── ModelPicker.tsx
+│   │   │   ├── ModelSelect.tsx
 │   │   │   ├── NoProviderPrompt.tsx
 │   │   │   ├── PasteExternalReply.tsx
+│   │   │   ├── ProviderCard.tsx
+│   │   │   ├── ProviderSetup.tsx
+│   │   │   ├── config.ts
 │   │   │   ├── i18n.ts
 │   │   │   ├── index.ts
 │   │   │   └── styles.css
