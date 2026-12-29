@@ -7,28 +7,29 @@
  * changed `AgentConfig` out. Wire it to `loadConfig`/`saveConfig` from
  * `modeldispatcher-browser-agent` (or your own store) at the call site.
  *
- * `config.providers` is a fallback *list*, not a single selection: add more
- * than one provider (and pool more than one key per provider) and the
- * dispatcher tries each in order, falling back automatically. Settings
- * only: nothing rendered here ever navigates or calls `openExternalChat`.
- * Picking a favorite free AI app just saves *which* product the user would
- * reach for — the button that actually opens it belongs wherever the user
- * is composing a question, via {@link AskExternallyButton}, not here.
+ * One short form adds a key: choose a provider, open its site, paste. The
+ * same provider can be added as often as there are keys for it. Below it,
+ * every saved key has a line of its own, in the order the dispatcher tries
+ * them. Models are there, folded away, since few people need them.
+ *
+ * Settings only: nothing rendered here ever calls `openExternalChat`. Picking
+ * a favorite free AI app just saves *which* product the user would reach for;
+ * the button that actually opens it belongs wherever the user is composing a
+ * question, via {@link AskExternallyButton}, not here.
  */
 
-import { useEffect, useState } from "react";
 import {
-  canListModels,
   EXTERNAL_CHAT_PROVIDERS,
-  listModels,
-  modelOptionsFor,
   PROVIDERS,
   type AgentConfig,
   type ExternalChatProviderId,
-  type ProviderCredential,
-  type ProviderId,
 } from "modeldispatcher-browser-agent";
+import { changeProvider, listEntries } from "./config.js";
+import { Disclosure } from "./Disclosure.js";
 import { dirFor, resolveStrings, type Locale } from "./i18n.js";
+import { KeyForm } from "./KeyForm.js";
+import { KeyList } from "./KeyList.js";
+import { ModelSelect } from "./ModelSelect.js";
 
 const DEFAULT_GLOSSARY_URL = "https://joka-7.github.io/ModelDispatcher/ai-glossary.html";
 
@@ -47,112 +48,12 @@ export interface ModelPickerProps {
   /** Where "New to AI agents?" links. Defaults to this project's own glossary. */
   glossaryUrl?: string;
   /** UI language for this component's own labels/buttons/hints. Provider
-   * names and their info links stay in English regardless (see `i18n.ts`).
+   * names stay in English regardless (see `i18n.ts`).
    * Defaults to English. Hebrew renders the picker's own markup `dir="rtl"`. */
   locale?: Locale;
 }
 
-const PROVIDER_LIST = Object.values(PROVIDERS);
 const EXTERNAL_CHAT_LIST = Object.values(EXTERNAL_CHAT_PROVIDERS);
-
-function replaceProvider(
-  config: AgentConfig,
-  index: number,
-  patch: Partial<ProviderCredential>,
-): AgentConfig {
-  return { ...config, providers: config.providers.map((p, i) => (i === index ? { ...p, ...patch } : p)) };
-}
-
-function replaceKey(config: AgentConfig, providerIndex: number, keyIndex: number, value: string): AgentConfig {
-  return {
-    ...config,
-    providers: config.providers.map((p, i) =>
-      i === providerIndex ? { ...p, apiKeys: p.apiKeys.map((k, ki) => (ki === keyIndex ? value : k)) } : p,
-    ),
-  };
-}
-
-function addKey(config: AgentConfig, providerIndex: number): AgentConfig {
-  return {
-    ...config,
-    providers: config.providers.map((p, i) => (i === providerIndex ? { ...p, apiKeys: [...p.apiKeys, ""] } : p)),
-  };
-}
-
-function removeKey(config: AgentConfig, providerIndex: number, keyIndex: number): AgentConfig {
-  return {
-    ...config,
-    providers: config.providers.map((p, i) =>
-      i === providerIndex ? { ...p, apiKeys: p.apiKeys.filter((_, ki) => ki !== keyIndex) } : p,
-    ),
-  };
-}
-
-function removeProvider(config: AgentConfig, index: number): AgentConfig {
-  return { ...config, providers: config.providers.filter((_, i) => i !== index) };
-}
-
-function addProvider(config: AgentConfig, provider: ProviderId): AgentConfig {
-  const info = PROVIDERS[provider];
-  const credential: ProviderCredential = { provider, model: info.defaultModel, apiKeys: info.noKey ? [] : [""] };
-  return { ...config, providers: [...config.providers, credential] };
-}
-
-/** Long enough that typing a key doesn't fire a request per keystroke. */
-const LIST_DELAY_MS = 600;
-
-/** The model `<select>`: the provider's live list once there is a key to ask
- * with, the bundled shortlist until then. The saved model is always an option,
- * so the select never shows a different model than the one in use. */
-function ModelSelect({
-  credential,
-  ollamaUrl,
-  onChange,
-}: {
-  credential: ProviderCredential;
-  ollamaUrl: string;
-  onChange: (model: string) => void;
-}): JSX.Element {
-  const { provider, model } = credential;
-  const apiKey = credential.apiKeys.find((key) => canListModels(provider, key))?.trim() ?? "";
-  const source = canListModels(provider, apiKey) ? `${provider}|${apiKey}|${ollamaUrl}` : null;
-  const [live, setLive] = useState<{ source: string; models: readonly string[] } | null>(null);
-
-  useEffect(() => {
-    if (!source) return undefined;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      listModels({ provider, model: "", apiKey, ollamaUrl }, controller.signal).then(
-        (models) => {
-          if (!controller.signal.aborted && models.length > 0) setLive({ source, models });
-        },
-        // Offline, or a key the provider refuses: the bundled shortlist stays usable.
-        () => undefined,
-      );
-    }, LIST_DELAY_MS);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [source, provider, apiKey, ollamaUrl]);
-
-  const offered = live && live.source === source ? live.models : modelOptionsFor(provider);
-  const options = offered.includes(model) ? offered : [model, ...offered];
-  return (
-    <select
-      id={`md-model-${provider}`}
-      className="md-select"
-      value={model}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {options.map((m) => (
-        <option key={m} value={m}>
-          {m}
-        </option>
-      ))}
-    </select>
-  );
-}
 
 export function ModelPicker({
   config,
@@ -162,152 +63,67 @@ export function ModelPicker({
   glossaryUrl = DEFAULT_GLOSSARY_URL,
   locale = "en",
 }: ModelPickerProps): JSX.Element {
-  const [pendingProvider, setPendingProvider] = useState<ProviderId | "">("");
-  const availableProviders = PROVIDER_LIST.filter(
-    (p) => !config.providers.some((cred) => cred.provider === p.id),
-  );
   const s = resolveStrings(locale).picker;
-
-  function handleAddProvider(): void {
-    if (!pendingProvider) return;
-    onConfigChange(addProvider(config, pendingProvider));
-    setPendingProvider("");
-  }
+  const hasProviders = config.providers.length > 0;
+  const hasBackup = listEntries(config).filter(({ isUsable }) => isUsable).length > 1;
+  const favoriteLabel =
+    hasProviders || externalChatFavorite
+      ? s.favoriteSummary(externalChatFavorite ? EXTERNAL_CHAT_PROVIDERS[externalChatFavorite].name : s.favoriteNone)
+      : s.favoriteWithoutKey;
 
   return (
     <div className="md-picker" dir={dirFor(locale)}>
-      <p className="md-lead">{s.intro}</p>
-
-      {config.providers.length === 0 && <p className="md-empty-state">{s.emptyState}</p>}
-
-      {config.providers.map((cred, index) => {
-        const info = PROVIDERS[cred.provider];
-        return (
-          <div className="md-provider-card" key={cred.provider}>
-            <div className="md-provider-card-head">
-              <span className="md-provider-name">
-                {info.name}
-                {info.free && <span className="md-badge md-badge-free">free</span>}
-                {info.noKey && <span className="md-badge md-badge-nokey">no key</span>}
-              </span>
-              <button
-                type="button"
-                className="md-remove-btn"
-                aria-label={s.removeProviderLabel(info.name)}
-                onClick={() => onConfigChange(removeProvider(config, index))}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="md-field">
-              <label htmlFor={`md-model-${cred.provider}`}>{s.modelLabel}</label>
-              <ModelSelect
-                credential={cred}
-                ollamaUrl={config.ollamaUrl}
-                onChange={(model) => onConfigChange(replaceProvider(config, index, { model }))}
-              />
-            </div>
-
-            {info.noKey ? (
-              <div className="md-field">
-                <label htmlFor="md-ollama-url">{s.urlLabel(info.name)}</label>
-                <input
-                  id="md-ollama-url"
-                  className="md-input"
-                  type="text"
-                  placeholder={info.placeholder}
-                  value={config.ollamaUrl}
-                  onChange={(event) => onConfigChange({ ...config, ollamaUrl: event.target.value })}
+      {hasProviders ? <p className="md-heading">{s.addHeading}</p> : <p className="md-lead">{s.intro}</p>}
+      <KeyForm config={config} onConfigChange={onConfigChange} strings={s} />
+      {hasProviders ? (
+        <>
+          <p className="md-heading">{s.savedHeading}</p>
+          <KeyList config={config} onConfigChange={onConfigChange} strings={s} />
+          {hasBackup && <p className="md-lead">{s.fallbackHint}</p>}
+          <Disclosure label={s.models}>
+            {config.providers.map((credential) => (
+              <div className="md-field" key={credential.provider}>
+                <label htmlFor={`md-model-${credential.provider}`}>{PROVIDERS[credential.provider].name}</label>
+                <ModelSelect
+                  credential={credential}
+                  ollamaUrl={config.ollamaUrl}
+                  onChange={(model) => onConfigChange(changeProvider(config, credential.provider, { model }))}
                 />
               </div>
-            ) : (
-              <div className="md-field">
-                <label>{s.apiKeyLabel(info.name, cred.apiKeys.length)}</label>
-                <div className="md-key-list">
-                  {cred.apiKeys.map((key, keyIndex) => (
-                    <div className="md-key-row" key={keyIndex}>
-                      <input
-                        className="md-input"
-                        type="password"
-                        autoComplete="off"
-                        placeholder={info.placeholder}
-                        value={key}
-                        onChange={(event) => onConfigChange(replaceKey(config, index, keyIndex, event.target.value))}
-                      />
-                      <button
-                        type="button"
-                        className="md-remove-btn md-remove-btn-small"
-                        aria-label={s.removeKeyLabel(info.name)}
-                        onClick={() => onConfigChange(removeKey(config, index, keyIndex))}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="md-key-actions">
-                  <button type="button" className="md-link-btn" onClick={() => onConfigChange(addKey(config, index))}>
-                    {cred.apiKeys.length === 0 ? s.addKey : s.addAnotherKey}
-                  </button>
-                  <a className="md-help-link" href={info.infoUrl} target="_blank" rel="noreferrer">
-                    {info.infoText}
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {availableProviders.length > 0 && (
-        <div className="md-add-provider">
-          <select
-            className="md-select"
-            aria-label={s.chooseProviderAriaLabel}
-            value={pendingProvider}
-            onChange={(event) => setPendingProvider(event.target.value as ProviderId | "")}
-          >
-            <option value="">{s.chooseProviderPlaceholder}</option>
-            {availableProviders.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-                {p.free ? s.freeSuffix : ""}
-              </option>
             ))}
-          </select>
-          <button type="button" className="md-add-btn" disabled={!pendingProvider} onClick={handleAddProvider}>
-            {s.addProviderButton}
-          </button>
-        </div>
+          </Disclosure>
+        </>
+      ) : (
+        <p className="md-lead">{s.severalHint}</p>
       )}
 
-      <div className="md-favorite" role="radiogroup" aria-label={s.favoriteGroupAriaLabel}>
-        <p className="md-favorite-lead">{s.favoriteLead}</p>
-        <div className="md-favorite-options">
-          <label className="md-favorite-option">
-            <input
-              type="radio"
-              name="md-external-chat-favorite"
-              checked={externalChatFavorite === null}
-              onChange={() => onExternalChatFavoriteChange(null)}
-            />
-            {s.favoriteNone}
-          </label>
-          {EXTERNAL_CHAT_LIST.map((p) => (
-            <label key={p.id} className="md-favorite-option">
+      <Disclosure label={favoriteLabel}>
+        <div className="md-favorite" role="radiogroup" aria-label={s.favoriteGroupAriaLabel}>
+          <div className="md-favorite-options">
+            <label className="md-favorite-option">
               <input
                 type="radio"
                 name="md-external-chat-favorite"
-                checked={externalChatFavorite === p.id}
-                onChange={() => onExternalChatFavoriteChange(p.id)}
+                checked={externalChatFavorite === null}
+                onChange={() => onExternalChatFavoriteChange(null)}
               />
-              {p.name}
+              {s.favoriteNone}
             </label>
-          ))}
+            {EXTERNAL_CHAT_LIST.map((p) => (
+              <label key={p.id} className="md-favorite-option">
+                <input
+                  type="radio"
+                  name="md-external-chat-favorite"
+                  checked={externalChatFavorite === p.id}
+                  onChange={() => onExternalChatFavoriteChange(p.id)}
+                />
+                {p.name}
+              </label>
+            ))}
+          </div>
+          <p className="md-favorite-hint">{s.favoriteHint}</p>
         </div>
-        <p className="md-favorite-hint">{s.favoriteHint}</p>
-      </div>
+      </Disclosure>
 
       <a className="md-glossary-link" href={glossaryUrl} target="_blank" rel="noreferrer">
         {s.glossaryLinkText}

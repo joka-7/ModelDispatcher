@@ -45,8 +45,8 @@ underneath it.
 
 A password-like string that proves to a provider that requests are coming
 from you, and lets them bill (or rate-limit) your usage specifically. You
-get one from the provider's own website — see the "Get a key" link next to
-each provider in the picker — and it goes in the app's settings, not shared
+get one from the provider's own website — see the "Open the site and
+create a key" link in the picker, for the provider you choose there — and it goes in the app's settings, not shared
 with anyone else. No API key is required to use the "try it free in another
 app" option in `ModelPicker`: that hands your question to the provider's own
 free public chat website instead of calling its API directly.

@@ -5,11 +5,13 @@ needs and has been building separately — split along lines that matter:
 **picking a preference is not the same thing as acting on it, and asking a
 question is not the same thing as getting a usable answer back.**
 
-- **`ModelPicker`** — a pure settings screen. Add one or more providers, a
-  model picked from a curated list per provider, and one or more pooled
-  API keys per provider — plus saving a favorite free AI app for later.
-  Nothing in it ever navigates — clicking an option in Settings should
-  never itself open a new tab.
+- **`ModelPicker`** — a pure settings screen. One short form adds a key:
+  choose a provider, open its site, paste. The same provider can be added
+  again for every further key. Below it, every saved key has a line of its
+  own, in the order they are tried, with a way to move it up or remove it.
+  Models are folded away, and so is saving a favorite free AI app. Apart
+  from the link to the provider's own key page, nothing in it navigates —
+  clicking an option in Settings should never itself open a new tab.
 - **`AskExternallyButton`** — the action that actually opens the saved
   favorite. It belongs wherever the user is composing a question (next to
   the prompt box), not on the settings screen — so clicking it is an
@@ -41,11 +43,9 @@ these are purely the visual layer over that package's provider registry,
 model shortlist, favorite-preference storage, and fallback dispatch, so the
 two stay in lockstep.
 
-**`ModelPicker`** — add providers, each with a model picked from a list and
-one or more pooled keys, plus saving a favorite. Nothing below opens
-anything:
+**`ModelPicker`** — with nothing saved, and with three keys:
 
-![ModelPicker settings screen showing two configured provider cards — Anthropic Claude with a model dropdown and two pooled API keys, and Groq marked with a free badge and one key — an "Add provider" row below them, and a dashed box for saving Claude as a favorite free AI app, with a note that picking one never opens anything](./screenshots/settings.png)
+![ModelPicker in two states, side by side. First: a short explanation of what a key is, then a form with "1. Choose a provider" set to Google Gemini, "2. Open the site and create a key", "3. Paste it here" and an Add button, and a line saying several keys can be added. Then: the same form above a list called "Your keys", with two Google Gemini keys and one Groq key, numbered in order, the first marked "first" and the others "backup", each showing only its last four characters](./screenshots/settings.png)
 
 **`AskExternallyButton`** — rendered separately, wherever a question is
 actually being asked. This is the only thing that opens a tab:
@@ -158,14 +158,24 @@ or your own store happens at the call site.
 | `externalChatFavorite` | `ExternalChatProviderId \| null` | yes | The saved "ask externally" favorite, or `null`. |
 | `onExternalChatFavoriteChange` | `(favorite: ExternalChatProviderId \| null) => void` | yes | Called when the user picks or clears a favorite. Persist it yourself — this only reports the choice. |
 | `glossaryUrl` | `string` | no | Where "New to AI agents?" links. Defaults to this repo's interactive, trilingual [`docs/ai-glossary.html`](../../docs/ai-glossary.html), served over GitHub Pages. |
-| `locale` | `"en" \| "fr" \| "he"` | no | Language for this component's own labels/buttons/hints. Defaults to `"en"`. `"he"` also renders the picker `dir="rtl"`. Provider names and their `infoText`/`infoUrl` (from `browser-agent`'s registry) stay in English in every locale — they're product names and provider-hosted links, not UI copy. |
+| `locale` | `"en" \| "fr" \| "he"` | no | Language for this component's own labels/buttons/hints. Defaults to `"en"`. `"he"` also renders the picker `dir="rtl"`. Provider names (from `browser-agent`'s registry) stay in English in every locale — they're product names, not UI copy. |
 
-Each provider card lets the user pick a model from the vendor's live list
-(`listModels()` from `browser-agent`, asked with the entered key; the bundled
-`MODEL_OPTIONS` until there is one or when it fails), add/remove pooled API
-keys (or a single URL field for Ollama, which needs none), and remove the
-whole provider. An "Add provider" row below the cards offers only the
-vendors not already configured.
+A key is reported when the user presses Add, after the provider's other keys.
+One that is cut, has other text around it or is already in the list is
+refused with a message under the field. If the screen is unmounted before
+Add, a whole key is reported anyway, so leaving through your app's own
+"Done" button loses nothing.
+
+The config's shape is the one every earlier version used, so keys already
+saved in an app stay as they are. It keeps keys per provider, so the keys of
+one provider stay together in the order: moving a provider's first key up
+takes its other keys along. Only the last four characters of a saved key are
+ever shown.
+
+"Choose a model" offers each saved provider's live model list (`listModels()`
+from `browser-agent`, asked with the saved key when the section opens; the
+bundled `MODEL_OPTIONS` when it fails). Ollama has an address instead of a
+key, and adding it again changes the address.
 
 ### `AskExternallyButton` props
 
