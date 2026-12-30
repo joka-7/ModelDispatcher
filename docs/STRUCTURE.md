@@ -6,7 +6,7 @@ to refresh it, and never edit between the markers by hand.
 
 <!-- BEGIN GENERATED TREE (depth=all entries=all) -->
 ```text
-modeldispatcher/
+ModelDispatcher/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug.yml
@@ -254,6 +254,7 @@ modeldispatcher/
 │   ├── test_router_triage.py             # Behavioral tests for triage classification and cost-tier routing.
 │   └── test_security_redaction.py        # Behavioral tests for credential resolution and secret redaction.
 ├── .ai                                   # Ogen-ai submodule — the shared source of rules, skills and the ai-sync…
+├── .ai-sync-state.json                   # Which generated files ai-sync owns, so a re-run never overwrites a…
 ├── .dockerignore
 ├── .gitignore
 ├── .gitleaksignore

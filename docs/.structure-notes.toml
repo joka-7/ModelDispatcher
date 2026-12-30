@@ -6,6 +6,7 @@
 # that section doesn't reach.
 
 [notes]
+".ai-sync-state.json" = "Which generated files ai-sync owns, so a re-run never overwrites a hand-edited one"
 "src/model_dispatcher/providers" = "STRATEGY — ModelProvider + registry + concrete adapters"
 "src/model_dispatcher/routing" = "TRIAGE — TaskTriage (complexity) + ModelRouter (candidate order)"
 "src/model_dispatcher/fallback" = "CHAIN OF RESPONSIBILITY — handlers + chain executor + conditions"
