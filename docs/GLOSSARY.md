@@ -39,7 +39,9 @@ decide to take an action (like calling a tool or searching for something),
 feed the result back in, and repeat — instead of a single one-shot
 question and answer. "AI agent" just means "AI with the ability to act
 and iterate," not a fundamentally different technology from the model
-underneath it.
+underneath it. Chat apps now come with agents too, so the same product can
+answer a question or go and do the work: Codex and Claude Code change a
+project's code, and Claude Cowork works on the files on your computer.
 
 ## API key
 
