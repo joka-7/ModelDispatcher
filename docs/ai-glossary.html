@@ -440,6 +440,12 @@ const STRINGS = {
         analogy: "Like handing a task to an assistant instead of placing one order — they can go check something, come back, and try again on their own.",
       },
       {
+        letter: "P", name: "Personal agent",
+        def: "An agent that keeps working when you're not there. It connects to your email, calendar and other apps, runs on a computer in the cloud, and comes back to you when something is done or needs you.",
+        example: "Tasks in Gemini, Claude Duet, ChatGPT's dots and Grok Bot all work this way. (Grok, from xAI, has nothing to do with Groq, the provider in the list.)",
+        analogy: "Like a personal assistant with a key to your office: they don't wait for you to call. So decide which doors the key opens, and what they have to ask you about first.",
+      },
+      {
         letter: "K", name: "API key",
         def: "A password-like code that proves a request is coming from you, so the provider can bill or rate-limit your usage specifically.",
         example: "You get one from the provider's own website, and it belongs only in this app's settings.",
@@ -448,19 +454,19 @@ const STRINGS = {
       {
         letter: "B", name: "BYOK — bring your own key",
         def: "Instead of the app paying for and managing keys for everyone, you supply your own key for whichever provider you choose.",
-        example: "The app never stores or sees your key anywhere but your own browser.",
+        example: "In most of these apps the key is kept only on your own device. If an app keeps it on its server, its AI settings say so.",
         analogy: "Like bringing your own bottle to a restaurant instead of buying from their bar — same restaurant, you just supply the ingredient.",
       },
     ],
     uiHeading: "What you'll actually see",
     uiBody:
-      "In this app's AI settings: a list of providers to choose from, a place to paste your own key (optional), and a button to try your question in a free AI app instead — no key required.",
+      "In the AI settings you add a key in three steps: choose a provider, open its site to create a key, and paste it. You can add several, and if one is busy or fails, the next one takes over by itself. No key? Save a favorite free AI chat there, and the app can send you to it with your question.",
     compareHeading: "Same three layers, three providers",
-    compareIntro: "Whichever provider you pick in Settings, the same Model → App → Agent split applies:",
+    compareIntro: "Whichever provider you pick in Settings, the same Model → App → Agent split applies. The line between the last two is fading: chat apps now come with agents that don't just answer, they do the work.",
     providers: [
-      { key: "gemini", name: "Google", model: "Gemini — the AI itself", app: "the Gemini app — the chat website/app", agent: "an agent built on Gemini, e.g. one that browses the web for you" },
-      { key: "openai", name: "OpenAI", model: "GPT — the AI itself", app: "ChatGPT — the chat website/app", agent: "an agent built on GPT, e.g. a support bot that calls tools on its own" },
-      { key: "claude", name: "Anthropic", model: "Claude — the AI itself", app: "claude.ai — the chat website/app", agent: "Claude Code — Claude wired into a loop with tools" },
+      { key: "gemini", name: "Google", model: "Gemini — the AI itself", app: "the Gemini app — the chat website/app", agent: "Tasks in Gemini — carries out a task in the background and tells you when it's ready" },
+      { key: "openai", name: "OpenAI", model: "GPT — the AI itself", app: "ChatGPT — the chat website/app", agent: "dots — personal agents in ChatGPT that keep working in the background. Codex — changes code and runs the tests" },
+      { key: "claude", name: "Anthropic", model: "Claude — the AI itself", app: "claude.ai — the chat website/app", agent: "Claude Duet — a personal agent that follows your apps and starts on the work. Claude Code — writes and runs code. Claude Cowork — works on the files on your computer" },
     ],
     compareAnalogy:
       "Real-world comparison: the model is the engine, the app is the car you drive yourself, and the agent is a self-driving car built on that same engine — more autonomy, not a different technology underneath.",
@@ -547,6 +553,12 @@ const STRINGS = {
         analogy: "Comme confier une tâche à un assistant plutôt qu'une simple commande — il peut aller vérifier quelque chose, revenir, et réessayer tout seul.",
       },
       {
+        letter: "A", name: "Agent personnel",
+        def: "Un agent qui continue à travailler quand vous n'êtes pas là. Il se connecte à votre messagerie, à votre agenda et à d'autres applis, tourne sur un ordinateur dans le cloud, et revient vers vous quand c'est fini ou qu'il a besoin de vous.",
+        example: "Tasks dans Gemini, Claude Duet, les dots de ChatGPT et Grok Bot fonctionnent ainsi. (Grok, de xAI, n'a rien à voir avec Groq, le fournisseur de la liste.)",
+        analogy: "Comme un assistant personnel qui a la clé de votre bureau : il n'attend pas votre appel. À vous de décider quelles portes la clé ouvre, et ce qu'il doit vous demander avant d'agir.",
+      },
+      {
         letter: "C", name: "Clé API",
         def: "Un code, comme un mot de passe, qui prouve au fournisseur qu'une requête vient de vous, pour facturer ou limiter votre usage.",
         example: "Vous l'obtenez sur le site du fournisseur, et elle n'a sa place que dans les réglages de cette application.",
@@ -555,19 +567,19 @@ const STRINGS = {
       {
         letter: "B", name: "BYOK — apportez votre propre clé",
         def: "Plutôt que l'application paie et gère des clés pour tout le monde, vous fournissez votre propre clé pour le fournisseur de votre choix.",
-        example: "L'application ne voit ni ne stocke jamais votre clé ailleurs que dans votre propre navigateur.",
+        example: "Dans la plupart de ces applications, la clé reste uniquement sur votre appareil. Si une application la garde sur son serveur, ses réglages IA le précisent.",
         analogy: "Comme apporter votre propre bouteille au restaurant plutôt que d'acheter au bar — même restaurant, c'est juste vous qui fournissez l'ingrédient.",
       },
     ],
     uiHeading: "Ce que vous allez voir",
     uiBody:
-      "Dans les réglages IA de cette application : une liste de fournisseurs au choix, un endroit pour coller votre propre clé (facultatif), et un bouton pour essayer votre question dans une IA gratuite à la place — sans clé requise.",
+      "Dans les réglages IA, on ajoute une clé en trois étapes : choisir un fournisseur, ouvrir son site pour créer une clé, puis la coller. Vous pouvez en ajouter plusieurs, et si l'une est saturée ou échoue, la suivante prend le relais toute seule. Pas de clé ? Enregistrez-y un chat IA gratuit favori, et l'application pourra vous y envoyer avec votre question.",
     compareHeading: "Mêmes trois niveaux, trois fournisseurs",
-    compareIntro: "Quel que soit le fournisseur choisi dans les réglages, la même répartition Modèle → Application → Agent s'applique :",
+    compareIntro: "Quel que soit le fournisseur choisi dans les réglages, la même répartition Modèle → Application → Agent s'applique. La frontière entre les deux derniers s'estompe : les applis de discussion ont maintenant des agents qui ne font pas que répondre, ils font le travail.",
     providers: [
-      { key: "gemini", name: "Google", model: "Gemini — l'IA elle-même", app: "l'application Gemini — le site/l'appli de discussion", agent: "un agent basé sur Gemini, par ex. capable de naviguer sur le web pour vous" },
-      { key: "openai", name: "OpenAI", model: "GPT — l'IA elle-même", app: "ChatGPT — le site/l'appli de discussion", agent: "un agent basé sur GPT, par ex. un bot de support qui utilise des outils tout seul" },
-      { key: "claude", name: "Anthropic", model: "Claude — l'IA elle-même", app: "claude.ai — le site/l'appli de discussion", agent: "Claude Code — Claude branché à une boucle avec des outils" },
+      { key: "gemini", name: "Google", model: "Gemini — l'IA elle-même", app: "l'application Gemini — le site/l'appli de discussion", agent: "Tasks dans Gemini — accomplit une tâche en arrière-plan et vous prévient quand c'est prêt" },
+      { key: "openai", name: "OpenAI", model: "GPT — l'IA elle-même", app: "ChatGPT — le site/l'appli de discussion", agent: "les dots — des agents personnels dans ChatGPT qui travaillent en arrière-plan. Codex — modifie du code et lance les tests" },
+      { key: "claude", name: "Anthropic", model: "Claude — l'IA elle-même", app: "claude.ai — le site/l'appli de discussion", agent: "Claude Duet — un agent personnel qui suit vos applis et commence le travail. Claude Code — écrit et exécute du code. Claude Cowork — travaille sur les fichiers de votre ordinateur" },
     ],
     compareAnalogy:
       "Comparaison réelle : le modèle est le moteur, l'application est la voiture que vous conduisez vous-même, et l'agent est une voiture autonome construite sur ce même moteur — plus d'autonomie, pas une technologie différente en dessous.",
@@ -654,6 +666,12 @@ const STRINGS = {
         analogy: "כמו למסור משימה לעוזר במקום הזמנה בודדת — הוא יכול ללכת לבדוק משהו, לחזור, ולנסות שוב לבד.",
       },
       {
+        letter: "ס", name: "סוכן אישי",
+        def: "סוכן שממשיך לעבוד גם כשאתם לא שם. הוא מתחבר למייל, ליומן ולאפליקציות אחרות שלכם, רץ על מחשב בענן, וחוזר אליכם כשמשהו מוכן או כשהוא צריך אתכם.",
+        example: "ככה עובדים Tasks של Gemini, ‏Claude Duet, ה-dots של ChatGPT ו-Grok Bot. (Grok של xAI לא קשור ל-Groq, הספק שמופיע ברשימה.)",
+        analogy: "כמו עוזר אישי שיש לו מפתח למשרד שלכם: הוא לא מחכה שתתקשרו. לכן כדאי להחליט אילו דלתות המפתח פותח, ועל מה הוא חייב לשאול אתכם קודם.",
+      },
+      {
         letter: "מ", name: "מפתח API",
         def: "קוד דמוי-סיסמה שמוכיח לספק שהבקשה מגיעה מכם, כדי שיוכל לחייב או להגביל את השימוש שלכם באופן ספציפי.",
         example: "מקבלים אותו מהאתר של הספק עצמו, והמקום היחיד שלו הוא בהגדרות של האפליקציה הזו.",
@@ -662,19 +680,19 @@ const STRINGS = {
       {
         letter: "B", name: "BYOK — הביאו מפתח משלכם",
         def: "במקום שהאפליקציה תשלם ותנהל מפתחות API עבור כולם, אתם מספקים מפתח משלכם לספק שבחרתם.",
-        example: "האפליקציה לעולם לא שומרת או רואה את המפתח שלכם במקום אחר מלבד הדפדפן שלכם.",
+        example: "ברוב האפליקציות האלה המפתח נשמר רק במכשיר שלכם. אם אפליקציה שומרת אותו בשרת שלה, זה כתוב בהגדרות ה-AI שלה.",
         analogy: "כמו להביא בקבוק יין משלכם למסעדה במקום לקנות מהבר שלה — אותה מסעדה, רק אתם מספקים את הרכיב.",
       },
     ],
     uiHeading: "מה שתראו בפועל",
     uiBody:
-      "בהגדרות ה-AI של האפליקציה הזו: רשימת ספקים לבחירה, מקום להדביק את המפתח שלכם (רשות), וכפתור לנסות את השאלה שלכם באפליקציית AI חינמית במקום — בלי צורך במפתח.",
+      "בהגדרות ה-AI מוסיפים מפתח בשלושה צעדים: בוחרים ספק, פותחים את האתר שלו ויוצרים מפתח, ומדביקים אותו. אפשר להוסיף כמה מפתחות, ואם אחד עמוס או נכשל, עוברים לבד לבא אחריו. אין לכם מפתח? שומרים שם צ'אט AI חינמי מועדף, והאפליקציה יכולה להעביר אתכם אליו עם השאלה שלכם.",
     compareHeading: "אותן שלוש שכבות, שלושה ספקים",
-    compareIntro: "לא משנה איזה ספק תבחרו בהגדרות, אותה חלוקה של מודל ← אפליקציה ← סוכן חלה:",
+    compareIntro: "לא משנה איזה ספק תבחרו בהגדרות, אותה חלוקה של מודל ← אפליקציה ← סוכן חלה. הגבול בין השניים האחרונים מיטשטש: באפליקציות הצ'אט יש היום סוכנים שלא רק עונים, אלא עושים את העבודה.",
     providers: [
-      { key: "gemini", name: "Google", model: "Gemini — ה-AI עצמו", app: "אפליקציית Gemini — אתר/אפליקציית הצ'אט", agent: "סוכן מבוסס Gemini, למשל כזה שגולש באינטרנט בשבילכם" },
-      { key: "openai", name: "OpenAI", model: "GPT — ה-AI עצמו", app: "ChatGPT — אתר/אפליקציית הצ'אט", agent: "סוכן מבוסס GPT, למשל בוט תמיכה שמפעיל כלים בעצמו" },
-      { key: "claude", name: "Anthropic", model: "Claude — ה-AI עצמו", app: "claude.ai — אתר/אפליקציית הצ'אט", agent: "Claude Code — Claude מחובר ללולאה עם כלים" },
+      { key: "gemini", name: "Google", model: "Gemini — ה-AI עצמו", app: "אפליקציית Gemini — אתר/אפליקציית הצ'אט", agent: "Tasks של Gemini — מבצע משימה ברקע ומודיע לכם כשהיא מוכנה" },
+      { key: "openai", name: "OpenAI", model: "GPT — ה-AI עצמו", app: "ChatGPT — אתר/אפליקציית הצ'אט", agent: "dots — סוכנים אישיים ב-ChatGPT שעובדים ברקע. Codex — משנה קוד ומריץ בדיקות" },
+      { key: "claude", name: "Anthropic", model: "Claude — ה-AI עצמו", app: "claude.ai — אתר/אפליקציית הצ'אט", agent: "Claude Duet — סוכן אישי שעוקב אחרי האפליקציות שלכם ומתחיל לעבוד. Claude Code — כותב ומריץ קוד. Claude Cowork — עובד על הקבצים במחשב שלכם" },
     ],
     compareAnalogy:
       "השוואה מהעולם האמיתי: המודל הוא המנוע, האפליקציה היא המכונית שאתם נוהגים בעצמכם, והסוכן הוא מכונית אוטונומית שנבנתה על אותו מנוע — יותר עצמאות, לא טכנולוגיה אחרת מתחת.",
