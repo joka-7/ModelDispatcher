@@ -369,6 +369,7 @@ ModelDispatcher/
 │   ├── test_router_triage.py             # Behavioral tests for triage classification and cost-tier routing.
 │   └── test_security_redaction.py        # Behavioral tests for credential resolution and secret redaction.
 ├── .ai                                   # Ogen-ai submodule — the shared source of rules, skills and the ai-sync…
+├── .ai-sync-state.json                   # Which generated files ai-sync owns, so a re-run never overwrites a…
 ├── .dockerignore
 ├── .gitignore
 ├── .gitleaksignore
@@ -390,8 +391,8 @@ ModelDispatcher/
 Full annotated tree, every file: [`docs/STRUCTURE.md`](docs/STRUCTURE.md). Generated —
 regenerate after adding/renaming a file with:
 ```bash
-python .ai/skills/repo_tree/gen_tree.py --project . --output docs/STRUCTURE.md
-python .ai/skills/repo_tree/gen_tree.py --project . --output README.md --max-depth 1
+python .ai/skills/repo-tree/gen_tree.py --project . --output docs/STRUCTURE.md
+python .ai/skills/repo-tree/gen_tree.py --project . --output README.md --max-depth 1
 ```
 
 ## Development
