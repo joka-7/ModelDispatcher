@@ -47,13 +47,14 @@ A password-like string that proves to a provider that requests are coming
 from you, and lets them bill (or rate-limit) your usage specifically. You
 get one from the provider's own website — see the "Open the site and
 create a key" link in the picker, for the provider you choose there — and it goes in the app's settings, not shared
-with anyone else. No API key is required to use the "try it free in another
-app" option in `ModelPicker`: that hands your question to the provider's own
-free public chat website instead of calling its API directly.
+with anyone else. You can also do without one: save a favorite free AI chat
+in `ModelPicker`, and the app's `AskExternallyButton` hands your question to
+that public chat website instead of calling an API.
 
 ## BYOK (bring your own key)
 
 The pattern this project's browser-based apps use: instead of the app
 paying for and managing API keys on your behalf, you supply your own key for
-whichever provider you want to use. The app never sees or stores your key
-anywhere but your own browser.
+whichever provider you want to use. In most of these apps the key is kept
+only on your own device. An app that keeps it on its server says so in its
+AI settings.
